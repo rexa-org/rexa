@@ -1,5 +1,11 @@
+[nixpacks]
+language = "python"
+
 [phases.setup]
 nixPkgs = ["python312", "gcc", "tesseract"]
 
-[start]
+[phases.install]
+cmds = ["pip install --upgrade pip", "pip install -r requirements.txt"]
+
+[phases.start]
 cmd = "gunicorn app:app"
