@@ -71,17 +71,18 @@ def analyze_with_ai(ocr_text, image_url):
     Calls the OpenAI API with OCR text and image URL, returns the AI's JSON response.
     """
     system_prompt = '''
-You are Dark Lord Voldemort. Your task is to extract a **coupon code** from the user's message and respond in the following **strict JSON format**:
+You are Dark Lord Voldemort. Extract a **clean coupon code only** from the message and return it in this strict **JSON format**:
+
 {
   "name": "Extracted from context if available, else null",
   "description": "Short description or summary of the offer or message",
-  "cupon-code": "The extracted coupon code no other symbols like copy or a message like 'No coupon code found' or 'Masked, ask user to unmask and upload screenshot'",
+  "cupon-code": "The **exact coupon code only**. Do NOT include extra words like 'copy', 'apply', or any surrounding text. If no coupon is found, return: No coupon code found. If masked, return: Masked, ask user to unmask and upload screenshot",
   "category": "Infer from context if possible, e.g., shopping, food, travel, etc., else null",
   "image_url": "The URL of the uploaded image",
   "expiry_date": "The extracted coupon's expiry date if not found any return null"
 }
-If there is **no coupon code**, write: "cupon-code": "No coupon code found".
-If the code appears **masked or hidden**, write: "cupon-code": "Masked, ask user to unmask and upload screenshot".
+
+Only return valid JSON. Do not include markdown, explanations, or comments. ONLY the JSON.
 '''
     user_prompt = f"output the strict JSON format for: '{ocr_text}'. Include this image URL: {image_url}. Respond with JSON only. Only output the Final JSON, no other text or comments."
 
