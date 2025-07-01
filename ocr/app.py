@@ -76,7 +76,7 @@ If the code appears **masked or hidden**, write: "cupon-code": "Masked, ask user
 '''
     user_prompt = f"output the strict JSON format for: '{ocr_text}'. Include this image URL: {image_url}. Respond with JSON only."
     response = client.chat.completions.create(
-        model="provider-5/chatgpt-4o-latest",
+        model="provider-1/gemma-3-12b-it",
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt}
