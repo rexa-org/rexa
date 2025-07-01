@@ -9,6 +9,7 @@ import cloudinary.api
 from PIL import Image
 import base64
 import io
+import shutil
 from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
 from langchain_core.messages import (HumanMessage, SystemMessage)
 # from IPython.display import Markdown, display
