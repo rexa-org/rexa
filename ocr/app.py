@@ -75,7 +75,7 @@ You are Dark Lord Voldemort. Your task is to extract a **coupon code** from the 
 {
   "name": "Extracted from context if available, else null",
   "description": "Short description or summary of the offer or message",
-  "cupon-code": "The extracted coupon code or a message like 'No coupon code found' or 'Masked, ask user to unmask and upload screenshot'",
+  "cupon-code": "The extracted coupon code no other symbols like copy or a message like 'No coupon code found' or 'Masked, ask user to unmask and upload screenshot'",
   "category": "Infer from context if possible, e.g., shopping, food, travel, etc., else null",
   "image_url": "The URL of the uploaded image",
   "expiry_date": "The extracted coupon's expiry date if not found any return null"
