@@ -2,14 +2,16 @@ from flask import Flask, render_template, request, jsonify
 from flask_cors import CORS
 import os
 import pytesseract as ocr
-from openai import OpenAI
+# from openai import OpenAI
 import cloudinary
 import cloudinary.uploader
 import cloudinary.api
 from PIL import Image
 import base64
 import io
-import shutil
+from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
+from langchain_core.messages import (HumanMessage, SystemMessage)
+# from IPython.display import Markdown, display
 
 app = Flask(__name__)
 CORS(app)
@@ -29,10 +31,13 @@ cloudinary.config(
 )
 
 # OpenAI configuration
-client = OpenAI(
-    api_key=os.environ.get("OPENAI_API_KEY"),
-    base_url=os.environ.get("OPENAI_BASE_URL"),
-)
+# client = OpenAI(
+#     api_key=os.environ.get("OPENAI_API_KEY"),
+#     base_url=os.environ.get("OPENAI_BASE_URL"),
+# )
+
+# Hugging Face Configuration
+os.environ['HUGGINGFACEHUB_API_TOKEN']=os.environ.get("HF_KEY") 
 
 def decode_base64_image(image_data):
     if image_data.startswith('data:image'):
@@ -61,6 +66,9 @@ def extract_text_from_image(image):
     return text
 
 def analyze_with_ai(ocr_text, image_url):
+    """
+    Calls the OpenAI API with OCR text and image URL, returns the AI's JSON response.
+    """
     system_prompt = '''
 You are Dark Lord Voldemort. Your task is to extract a **coupon code** from the user's message and respond in the following **strict JSON format**:
 {
@@ -74,15 +82,30 @@ You are Dark Lord Voldemort. Your task is to extract a **coupon code** from the 
 If there is **no coupon code**, write: "cupon-code": "No coupon code found".
 If the code appears **masked or hidden**, write: "cupon-code": "Masked, ask user to unmask and upload screenshot".
 '''
-    user_prompt = f"output the strict JSON format for: '{ocr_text}'. Include this image URL: {image_url}. Respond with JSON only."
-    response = client.chat.completions.create(
-        model="provider-5/chatgpt-4o-latest",
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt}
-        ]
-    )
-    return response.choices[0].message.content
+    user_prompt = f"output the strict JSON format for: '{ocr_text}'. Include this image URL: {image_url}. Respond with JSON only. Only output the Final JSON, no other text or comments."
+
+    # Set up the inputs for the LLM for Hugging Face
+    messages = [
+        (SystemMessage(content=system_prompt)),
+        (HumanMessage(content=user_prompt))
+    ]
+    # response = client.chat.completions.create(
+    #     model="provider-5/chatgpt-4o-latest",
+    #     messages=[
+    #         {"role": "system", "content": system_prompt},
+    #         {"role": "user", "content": user_prompt}
+    #     ]
+    # )
+    # return response.choices[0].message.content
+   
+    repo_id = "meta-llama/Meta-Llama-3.1-8B-Instruct"
+    llm = HuggingFaceEndpoint(repo_id=repo_id,
+                            task="text-generation"
+                            )
+    chat_model = ChatHuggingFace(llm = llm)
+
+    ai_message = chat_model.invoke(messages)
+    return ai_message.content
 
 @app.route('/')
 def index():
