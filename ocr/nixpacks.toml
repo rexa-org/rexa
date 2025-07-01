@@ -5,7 +5,16 @@ language = "python"
 nixPkgs = ["python312", "gcc", "tesseract"]
 
 [phases.install]
-cmds = ["pip install --upgrade pip", "pip install -r requirements.txt"]
+cmds = [
+  "pip install --upgrade pip",
+  "pip install -r requirements.txt"
+]
+
+[phases.build]
+cmds = [
+  "echo 'Checking Tesseract location...'",
+  "which tesseract"
+]
 
 [phases.start]
-cmd = "gunicorn app:app"
+cmd = "TESSDATA_PREFIX=/nix/store gunicorn app:app"
