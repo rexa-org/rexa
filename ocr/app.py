@@ -9,10 +9,17 @@ import cloudinary.api
 from PIL import Image
 import base64
 import io
+import shutil
 
 app = Flask(__name__)
 CORS(app)
 
+# Dynamically find and set tesseract binary path
+tesseract_path = shutil.which("tesseract")
+if tesseract_path:
+    ocr.pytesseract.tesseract_cmd = tesseract_path
+else:
+    print("⚠️ Warning: Tesseract not found in PATH. Make sure it’s installed.")
 
 # Cloudinary configuration
 cloudinary.config(
@@ -24,22 +31,16 @@ cloudinary.config(
 # OpenAI configuration
 client = OpenAI(
     api_key=os.environ.get("OPENAI_API_KEY"),
-    base_url=os.environ.get("OPENAI_BASE_URL"),  
+    base_url=os.environ.get("OPENAI_BASE_URL"),
 )
 
 def decode_base64_image(image_data):
-    """
-    Decodes a base64 image string (data URL or raw base64) to a PIL Image.
-    """
     if image_data.startswith('data:image'):
         image_data = image_data.split(',')[1]
     image_bytes = base64.b64decode(image_data)
     return Image.open(io.BytesIO(image_bytes))
 
 def upload_to_cloudinary(image_data):
-    """
-    Uploads a base64 image string to Cloudinary and returns the secure URL.
-    """
     try:
         if image_data.startswith('data:image'):
             image_data = image_data.split(',')[1]
@@ -53,9 +54,6 @@ def upload_to_cloudinary(image_data):
         return None
 
 def extract_text_from_image(image):
-    """
-    Runs OCR on a PIL Image and returns the extracted text.
-    """
     temp_path = "temp_image.png"
     image.save(temp_path)
     text = ocr.image_to_string(temp_path)
@@ -63,9 +61,6 @@ def extract_text_from_image(image):
     return text
 
 def analyze_with_ai(ocr_text, image_url):
-    """
-    Calls the OpenAI API with OCR text and image URL, returns the AI's JSON response.
-    """
     system_prompt = '''
 You are Dark Lord Voldemort. Your task is to extract a **coupon code** from the user's message and respond in the following **strict JSON format**:
 {
@@ -91,31 +86,22 @@ If the code appears **masked or hidden**, write: "cupon-code": "Masked, ask user
 
 @app.route('/')
 def index():
-    """Main route - serves the Voldemort-themed chat interface"""
     return render_template('index.html')
 
 @app.route('/api/process-image', methods=['POST'])
 def process_image():
-    """
-    API endpoint for processing images with OCR and AI.
-    Receives base64 image data, uploads to Cloudinary, runs OCR, and analyzes with AI.
-    """
     try:
         data = request.get_json()
         image_data = data.get('image_data', '')
         if not image_data:
             return jsonify({'success': False, 'error': 'No image data provided'}), 400
 
-        # Upload to Cloudinary
         cloudinary_url = upload_to_cloudinary(image_data)
         if not cloudinary_url:
             return jsonify({'success': False, 'error': 'Failed to upload image to Cloudinary'}), 500
 
-        # Decode and OCR
         image = decode_base64_image(image_data)
         ocr_text = extract_text_from_image(image)
-
-        # AI Analysis
         ai_response = analyze_with_ai(ocr_text, cloudinary_url)
 
         return jsonify({
@@ -129,10 +115,6 @@ def process_image():
 
 @app.route('/api/chat', methods=['POST'])
 def chat():
-    """
-    API endpoint for chat messages with optional image OCR processing.
-    If image data is provided, processes as above; otherwise, returns an empty response.
-    """
     try:
         data = request.get_json()
         message = data.get('message', '')
@@ -160,7 +142,6 @@ def chat():
 
 @app.route('/health')
 def health_check():
-    """Health check endpoint"""
     return jsonify({
         'status': 'healthy',
         'message': 'The Dark Lord\'s Chamber is operational',
@@ -169,7 +150,6 @@ def health_check():
 
 @app.errorhandler(404)
 def not_found(error):
-    """404 error handler with Voldemort theme"""
     return jsonify({
         'error': 'Page not found',
         'message': 'The Chamber of Secrets has no such entrance...'
@@ -177,18 +157,16 @@ def not_found(error):
 
 @app.errorhandler(500)
 def internal_error(error):
-    """500 error handler"""
     return jsonify({
         'error': 'Internal server error',
         'message': 'The Dark Lord\'s magic has failed...'
     }), 500
 
 if __name__ == '__main__':
-    # Create necessary directories if they don't exist
     os.makedirs('templates', exist_ok=True)
     os.makedirs('static/css', exist_ok=True)
     os.makedirs('static/js', exist_ok=True)
     print("🌑 Dark Lord's Chamber is starting...")
     print("🔮 Access the application at: http://localhost:5000")
     print("💀 The Dark Lord awaits your presence...")
-    app.run(debug=True, host='0.0.0.0', port=5000) 
+    app.run(debug=True, host='0.0.0.0', port=5000)
