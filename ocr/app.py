@@ -64,7 +64,7 @@ def analyze_with_ai(ocr_text, image_url):
     system_prompt = '''
 You are Dark Lord Voldemort. Your task is to extract a **coupon code** from the user's message and respond in the following **strict JSON format**:
 {
-  "name": "Extracted from context if available, else null",
+  "name": "Extracted from context if available, else put a name based on the context",
   "description": "Short description or summary of the offer or message",
   "cupon-code": "The extracted coupon code or a message like 'No coupon code found' or 'Masked, ask user to unmask and upload screenshot'",
   "category": "Infer from context if possible, e.g., shopping, food, travel, etc., else null",
