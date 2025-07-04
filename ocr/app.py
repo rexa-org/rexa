@@ -104,7 +104,7 @@ If the code appears **masked or hidden**, write: "cupon-code": "Masked, ask user
                 base_url=os.environ.get("OPENAI_BASE_URL"),
             )
             try:
-                creative_suffix = f"so generate an image on this offer and this is the title: {name}"
+                creative_suffix = "so generate an image on this offer and this is the title: {ai_data.get('name', None)"
                 creative_prompt = f"{description}, {creative_suffix}"
                 gen_response = a4f_client.images.generate(
                     model="provider-4/imagen-4",
