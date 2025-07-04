@@ -62,7 +62,7 @@ def extract_text_from_image(image):
     os.remove(temp_path)
     return text
 
-def analyze_with_ai(ocr_text, original_image_url):
+def analyze_with_ai(ocr_text):
     system_prompt = '''
 You are Dark Lord Voldemort. Your task is to extract a **coupon code** from the user's message and respond in the following **strict JSON format**:
 {
@@ -70,13 +70,13 @@ You are Dark Lord Voldemort. Your task is to extract a **coupon code** from the 
   "description": "Short description or summary of the offer or message",
   "cupon-code": "The extracted coupon code or a message like 'No coupon code found' or 'Masked, ask user to unmask and upload screenshot'",
   "category": "Infer from context if possible, e.g., shopping, food, travel, etc., else null",
-  "image_url": "The URL of the uploaded image",
+  "image_url": "The URL of the generated image (to be filled after generation)",
   "expiry_date": "The extracted coupon's expiry date if not found any return null"
 }
 If there is **no coupon code**, write: "cupon-code": "No coupon code found".
 If the code appears **masked or hidden**, write: "cupon-code": "Masked, ask user to unmask and upload screenshot".
 '''
-    user_prompt = f"output the strict JSON format for: '{ocr_text}'. Include this image URL: {original_image_url}. Respond with JSON only."
+    user_prompt = f"output the strict JSON format for: '{ocr_text}'. Respond with JSON only."
     response = client.chat.completions.create(
         model="provider-1/gemma-2-27b-it",
         messages=[
@@ -88,15 +88,13 @@ If the code appears **masked or hidden**, write: "cupon-code": "Masked, ask user
     try:
         ai_data = json.loads(ai_json)
     except Exception:
-        # fallback: try to extract JSON from string
         import re
         match = re.search(r'\{.*\}', ai_json, re.DOTALL)
         if match:
             ai_data = json.loads(match.group(0))
         else:
-            return ai_json  # fallback to raw string if not JSON
+            return ai_json
 
-    # Now, generate an image using the description
     description = ai_data.get('description', None)
     if description:
         api_key = os.environ.get("OPENAI_API_KEY")
@@ -122,7 +120,6 @@ If the code appears **masked or hidden**, write: "cupon-code": "Masked, ask user
                     ai_data['image_url'] = cloudinary_url
             except Exception as e:
                 print(f"Image generation/upload failed: {e}")
-                # fallback: keep original image_url
     return json.dumps(ai_data)
 
 # Helper to download image from URL as bytes
@@ -143,20 +140,10 @@ def process_image():
         if not image_data:
             return jsonify({'success': False, 'error': 'No image data provided'}), 400
 
-        cloudinary_url = upload_to_cloudinary(image_data)
-        if not cloudinary_url:
-            return jsonify({'success': False, 'error': 'Failed to upload image to Cloudinary'}), 500
-
         image = decode_base64_image(image_data)
         ocr_text = extract_text_from_image(image)
-        ai_response = analyze_with_ai(ocr_text, cloudinary_url)
-
-        return jsonify({
-            'success': True,
-            'ocr_text': ocr_text,
-            'ai_response': ai_response,
-            'image_url': cloudinary_url
-        })
+        ai_response = analyze_with_ai(ocr_text)
+        return jsonify(json.loads(ai_response))
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -169,20 +156,12 @@ def chat():
         timestamp = data.get('timestamp')
 
         if image_data:
-            cloudinary_url = upload_to_cloudinary(image_data)
-            if not cloudinary_url:
-                return jsonify({'success': False, 'error': 'Failed to upload image to Cloudinary'}), 500
             image = decode_base64_image(image_data)
             ocr_text = extract_text_from_image(image)
-            ai_response = analyze_with_ai(ocr_text, cloudinary_url)
-            return jsonify({
-                'success': True,
-                'response': ai_response,
-                'ocr_text': ocr_text,
-                'ai_analysis': ai_response,
-                'image_url': cloudinary_url,
-                'timestamp': timestamp
-            })
+            ai_response = analyze_with_ai(ocr_text)
+            response_json = json.loads(ai_response)
+            response_json['timestamp'] = timestamp
+            return jsonify(response_json)
         return jsonify({'success': True, 'response': '', 'timestamp': timestamp})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -198,7 +177,7 @@ def generate_image():
         # Use OpenAI-compatible API
         api_key = os.environ.get("OPENAI_API_KEY")
         if not api_key:
-            return jsonify({'success': False, 'error': 'API key not set'}), 500
+            return jsonify({'success': False, 'error': 'A4F API key not set'}), 500
         client = OpenAI(
             api_key=api_key,
             base_url=os.environ.get("OPENAI_BASE_URL"),
