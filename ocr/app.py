@@ -10,6 +10,8 @@ from PIL import Image
 import base64
 import io
 import shutil
+import requests
+import json
 
 app = Flask(__name__)
 CORS(app)
@@ -19,7 +21,7 @@ tesseract_path = shutil.which("tesseract")
 if tesseract_path:
     ocr.pytesseract.tesseract_cmd = tesseract_path
 else:
-    print("⚠️ Warning: Tesseract not found in PATH. Make sure it’s installed.")
+    print("⚠️ Warning: Tesseract not found in PATH. Make sure it's installed.")
 
 # Cloudinary configuration
 cloudinary.config(
@@ -60,7 +62,7 @@ def extract_text_from_image(image):
     os.remove(temp_path)
     return text
 
-def analyze_with_ai(ocr_text, image_url):
+def analyze_with_ai(ocr_text, original_image_url):
     system_prompt = '''
 You are Dark Lord Voldemort. Your task is to extract a **coupon code** from the user's message and respond in the following **strict JSON format**:
 {
@@ -74,7 +76,7 @@ You are Dark Lord Voldemort. Your task is to extract a **coupon code** from the 
 If there is **no coupon code**, write: "cupon-code": "No coupon code found".
 If the code appears **masked or hidden**, write: "cupon-code": "Masked, ask user to unmask and upload screenshot".
 '''
-    user_prompt = f"output the strict JSON format for: '{ocr_text}'. Include this image URL: {image_url}. Respond with JSON only."
+    user_prompt = f"output the strict JSON format for: '{ocr_text}'. Include this image URL: {original_image_url}. Respond with JSON only."
     response = client.chat.completions.create(
         model="provider-1/gemma-2-27b-it",
         messages=[
@@ -82,7 +84,52 @@ If the code appears **masked or hidden**, write: "cupon-code": "Masked, ask user
             {"role": "user", "content": user_prompt}
         ]
     )
-    return response.choices[0].message.content
+    ai_json = response.choices[0].message.content
+    try:
+        ai_data = json.loads(ai_json)
+    except Exception:
+        # fallback: try to extract JSON from string
+        import re
+        match = re.search(r'\{.*\}', ai_json, re.DOTALL)
+        if match:
+            ai_data = json.loads(match.group(0))
+        else:
+            return ai_json  # fallback to raw string if not JSON
+
+    # Now, generate an image using the description
+    description = ai_data.get('description', None)
+    if description:
+        api_key = os.environ.get("OPENAI_API_KEY")
+        if api_key:
+            a4f_client = OpenAI(
+                api_key=api_key,
+                base_url=os.environ.get("OPENAI_BASE_URL"),
+            )
+            try:
+                creative_suffix = "so generate an image of the offer"
+                creative_prompt = f"{description}, {creative_suffix}"
+                gen_response = a4f_client.images.generate(
+                    model="provider-4/imagen-4",
+                    prompt=creative_prompt,
+                    n=1,
+                    size="1024x1024"
+                )
+                gen_image_url = gen_response.data[0].url
+                image_bytes = download_image_from_url(gen_image_url)
+                image_base64 = base64.b64encode(image_bytes).decode('utf-8')
+                cloudinary_url = upload_to_cloudinary(image_base64)
+                if cloudinary_url:
+                    ai_data['image_url'] = cloudinary_url
+            except Exception as e:
+                print(f"Image generation/upload failed: {e}")
+                # fallback: keep original image_url
+    return json.dumps(ai_data)
+
+# Helper to download image from URL as bytes
+def download_image_from_url(url):
+    response = requests.get(url)
+    response.raise_for_status()
+    return response.content
 
 @app.route('/')
 def index():
@@ -137,6 +184,43 @@ def chat():
                 'timestamp': timestamp
             })
         return jsonify({'success': True, 'response': '', 'timestamp': timestamp})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/generate-image', methods=['POST'])
+def generate_image():
+    try:
+        data = request.get_json()
+        prompt = data.get('prompt', '')
+        if not prompt:
+            return jsonify({'success': False, 'error': 'No prompt provided'}), 400
+
+        # Use OpenAI-compatible API
+        api_key = os.environ.get("OPENAI_API_KEY")
+        if not api_key:
+            return jsonify({'success': False, 'error': 'API key not set'}), 500
+        client = OpenAI(
+            api_key=api_key,
+            base_url=os.environ.get("OPENAI_BASE_URL"),
+        )
+        response = client.images.generate(
+            model="provider-4/imagen-4",
+            prompt=prompt,
+            n=1,
+            size="1024x1024"
+        )
+        image_url = response.data[0].url
+
+        # Download the generated image
+        image_bytes = download_image_from_url(image_url)
+        image_base64 = base64.b64encode(image_bytes).decode('utf-8')
+
+        # Upload to Cloudinary
+        cloudinary_url = upload_to_cloudinary(image_base64)
+        if not cloudinary_url:
+            return jsonify({'success': False, 'error': 'Failed to upload image to Cloudinary'}), 500
+
+        return jsonify({'success': True, 'cloudinary_url': cloudinary_url, 'original_url': image_url})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
