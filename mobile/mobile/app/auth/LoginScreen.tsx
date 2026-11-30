@@ -14,7 +14,7 @@ export default function LoginScreen() {
       <TextInput label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" style={{ marginBottom: 8 }} />
       <TextInput label="Password" value={password} onChangeText={setPassword} secureTextEntry style={{ marginBottom: 8 }} />
       <Button mode="contained" onPress={handleLogin}>Login</Button>
-      <Text style={{ marginTop: 16 }}>Don't have an account? Sign up</Text>
+      <Text style={{ marginTop: 16 }}>Do not have an account? Sign up</Text>
     </View>
   );
 } 

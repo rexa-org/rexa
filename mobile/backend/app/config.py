@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     
     # Application
     ADMIN_EMAIL: str = "admin@rex.com"
-    SECRET_KEY: str = "supersecret"
+    SECRET_KEY: str = "change-me"
     
     # Server
     HOST: str = "0.0.0.0"

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { TextInput, Button, Text, HelperText } from 'react-native-paper';
+import { TextInput, Button } from 'react-native-paper';
 
 export default function AddRewardScreen() {
   const [form, setForm] = useState({

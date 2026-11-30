@@ -30,8 +30,8 @@ def deposit(amount: float, current_user: models.User = Depends(get_current_user_
         wallet = models.Wallet(user_id=current_user.id, money=amount)
         db.add(wallet)
     else:
-    wallet.money += amount
-    
+        wallet.money += amount
+
     db.commit()
     db.refresh(wallet)
     return {"message": "Deposit successful", "balance": float(wallet.money)}

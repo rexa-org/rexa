@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { View, FlatList, RefreshControl } from 'react-native';
-import { Text, Card, Button } from 'react-native-paper';
+import { Text, Card } from 'react-native-paper';
 
 const dummyRewards = [
   { id: 1, title: 'GPay Cashback', app: 'GPay', value: 50, expiry: '2024-12-31' },
@@ -9,7 +9,7 @@ const dummyRewards = [
 
 export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
-  const [rewards, setRewards] = useState(dummyRewards);
+  const [rewards] = useState(dummyRewards);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
