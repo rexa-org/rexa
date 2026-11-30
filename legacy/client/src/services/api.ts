@@ -58,8 +58,21 @@ export const categoryApi = {
 
 // Request API endpoints
 export const requestApi = {
-    create: (rewardId: string) => api.post(`/requests/${rewardId}`),
+    create: (rewardId: string, data?: { offeredRewardId?: string; offeredPoints?: number; message?: string }) =>
+        api.post(`/requests/${rewardId}`, data),
     getMyRequests: () => api.get('/requests/my-requests'),
     getById: (id: string) => api.get(`/requests/${id}`),
-    respond: (id: string, response: any) => api.patch(`/requests/${id}/respond`, response)
+    respond: (id: string, response: string) => api.patch(`/requests/${id}/respond`, { response })
+};
+
+export const adminApi = {
+    getUsers: () => api.get('/admin/users'),
+    getRewards: () => api.get('/admin/rewards'),
+    getTransactions: () => api.get('/admin/transactions'),
+    adjustPoints: (userId: string, points: number) => api.post(`/admin/users/${userId}/points`, { points }),
+    deleteReward: (rewardId: string) => api.delete(`/admin/rewards/${rewardId}`)
+};
+
+export const waitlistApi = {
+    join: (email: string) => api.post('/waitlist/join', { email })
 };

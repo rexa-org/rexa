@@ -7,9 +7,9 @@ interface AdminRouteProps {
 }
 
 export const AdminRoute = ({ children }: AdminRouteProps) => {
-    const { isAuthenticated, loading, user } = useAuth();
+    const { isAuthenticated, isLoading, user } = useAuth();
 
-    if (loading) {
+    if (isLoading) {
         return (
             <div className="min-h-screen bg-black flex items-center justify-center">
                 <LoadingSpinner />

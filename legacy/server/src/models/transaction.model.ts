@@ -3,9 +3,10 @@ import mongoose, { Schema, Document } from 'mongoose';
 export interface ITransaction extends Document {
     fromUser: mongoose.Types.ObjectId;
     toUser: mongoose.Types.ObjectId;
-    credits: number; // Renamed from points/amount
-    reward: mongoose.Types.ObjectId;
-    type: 'purchase' | 'refund' | 'payout'; // Updated types
+    credits: number;
+    reward?: mongoose.Types.ObjectId;
+    offeredReward?: mongoose.Types.ObjectId;
+    type: 'purchase' | 'refund' | 'payout' | 'exchange' | 'admin_adjustment';
     escrowStatus: 'held' | 'released' | 'disputed' | 'refunded';
     status: 'pending' | 'completed' | 'failed';
     createdAt: Date;
@@ -30,11 +31,16 @@ const transactionSchema = new Schema({
     reward: {
         type: Schema.Types.ObjectId,
         ref: 'Reward',
-        required: true
+        required: false
+    },
+    offeredReward: {
+        type: Schema.Types.ObjectId,
+        ref: 'Reward',
+        required: false
     },
     type: {
         type: String,
-        enum: ['purchase', 'refund', 'payout'],
+        enum: ['purchase', 'refund', 'payout', 'exchange', 'admin_adjustment'],
         default: 'purchase'
     },
     escrowStatus: {
@@ -51,4 +57,4 @@ const transactionSchema = new Schema({
     timestamps: true
 });
 
-export const Transaction = mongoose.model<ITransaction>('Transaction', transactionSchema); 
+export const Transaction = mongoose.model<ITransaction>('Transaction', transactionSchema);

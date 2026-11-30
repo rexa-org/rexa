@@ -7,7 +7,9 @@ interface User {
     _id: string;
     name: string;
     email: string;
-    points: number;
+    points?: number;
+    creditBalance?: number;
+    role?: 'user' | 'admin';
 }
 
 interface AuthContextType {
