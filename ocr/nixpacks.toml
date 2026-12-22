@@ -1,0 +1,5 @@
+[phases.setup]
+nixPkgs = ["python312", "tesseract", "gcc"]
+
+[start]
+cmd = "gunicorn app:app"
