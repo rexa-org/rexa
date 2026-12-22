@@ -1,5 +1,6 @@
 import express from 'express';
 import { auth } from '../middleware/auth';
+import { adminAuth } from '../middleware/admin';
 import { Category } from '../models/category.model';
 import { Reward } from '../models/reward.model';
 
@@ -35,7 +36,7 @@ router.get('/:slug/rewards', async (req, res) => {
 });
 
 // Create new category (admin only)
-router.post('/', auth, async (req, res) => {
+router.post('/', auth, adminAuth, async (req, res) => {
     try {
         const category = new Category(req.body);
         await category.save();
@@ -49,7 +50,7 @@ router.post('/', auth, async (req, res) => {
 });
 
 // Update category (admin only)
-router.patch('/:id', auth, async (req, res) => {
+router.patch('/:id', auth, adminAuth, async (req, res) => {
     try {
         const category = await Category.findByIdAndUpdate(
             req.params.id,
