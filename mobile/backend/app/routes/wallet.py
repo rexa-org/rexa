@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 from .. import schemas, models
 from ..db import get_db
-from ..utils.auth_middleware import get_current_user_dependency
+from ..utils.auth_middleware import get_current_user_dependency, get_current_admin_user
 
 router = APIRouter()
 
@@ -20,8 +20,8 @@ def get_wallet(current_user: models.User = Depends(get_current_user_dependency),
     return wallet
 
 @router.post("/deposit")
-def deposit(amount: float, current_user: models.User = Depends(get_current_user_dependency), db: Session = Depends(get_db)):
-    """Deposit money into wallet"""
+def deposit(amount: float, current_user: models.User = Depends(get_current_admin_user), db: Session = Depends(get_db)):
+    """Credit money to the admin's own wallet. Regular users top up through /payments."""
     if amount <= 0:
         raise HTTPException(status_code=400, detail="Amount must be positive")
     
@@ -60,8 +60,8 @@ def get_transactions(current_user: models.User = Depends(get_current_user_depend
     return transactions
 
 @router.post("/add-points")
-def add_points(points: int, current_user: models.User = Depends(get_current_user_dependency), db: Session = Depends(get_db)):
-    """Add points to wallet (for rewards, etc.)"""
+def add_points(points: int, current_user: models.User = Depends(get_current_admin_user), db: Session = Depends(get_db)):
+    """Add points to the admin's own wallet (users must not be able to mint points)"""
     if points <= 0:
         raise HTTPException(status_code=400, detail="Points must be positive")
     

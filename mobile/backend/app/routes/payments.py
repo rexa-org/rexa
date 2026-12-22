@@ -66,6 +66,14 @@ def verify_payment(
         
         # Get payment details
         payment = razorpay_client.payment.fetch(payment_id)
+
+        # The payment must belong to the order it was verified against, and the
+        # order must have been created for the current user.
+        if payment.get("order_id") != order_id:
+            raise HTTPException(status_code=400, detail="Payment does not match order")
+        order = razorpay_client.order.fetch(order_id)
+        if str((order.get("notes") or {}).get("user_id")) != str(current_user.id):
+            raise HTTPException(status_code=403, detail="Order does not belong to this user")
         
         if payment["status"] == "captured":
             # Credit user's wallet
@@ -89,6 +97,8 @@ def verify_payment(
         else:
             raise HTTPException(status_code=400, detail="Payment not completed")
             
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Payment verification failed: {str(e)}")
 

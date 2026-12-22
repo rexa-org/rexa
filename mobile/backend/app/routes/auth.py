@@ -34,12 +34,15 @@ def login(form: schemas.UserCreate, db: Session = Depends(get_db)):
     return {"access_token": access_token, "refresh_token": refresh_token, "token_type": "bearer"}
 
 @router.post("/refresh-token", response_model=schemas.Token)
-def refresh_token(token: str):
+def refresh_token(token: str, db: Session = Depends(get_db)):
     payload = decode_token(token)
-    if not payload:
+    if not payload or payload.get("type") != "refresh" or "user_id" not in payload:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
-    access_token = create_access_token({"user_id": payload["user_id"], "role": payload["role"]})
-    refresh_token = create_refresh_token({"user_id": payload["user_id"], "role": payload["role"]})
+    user = db.query(models.User).filter(models.User.id == payload["user_id"]).first()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
+    access_token = create_access_token({"user_id": user.id, "role": user.role})
+    refresh_token = create_refresh_token({"user_id": user.id, "role": user.role})
     return {"access_token": access_token, "refresh_token": refresh_token, "token_type": "bearer"}
 
 @router.post("/logout")
