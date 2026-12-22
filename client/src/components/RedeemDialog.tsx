@@ -9,7 +9,7 @@ interface RedeemDialogProps {
     isLoading?: boolean;
 }
 
-export const RedeemDialog = ({ isOpen, onClose, onConfirm, points, isLoading }) => {
+export const RedeemDialog = ({ isOpen, onClose, onConfirm, points, isLoading }: RedeemDialogProps) => {
     const [isSuccess, setIsSuccess] = useState(false);
 
     const handleConfirm = async () => {
