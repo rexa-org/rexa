@@ -10,6 +10,14 @@ import {
   FiShoppingBag, FiUploadCloud, FiTrash2, FiFileText
 } from 'react-icons/fi';
 
+const OCR_NOT_CONFIGURED = 'OCR service is not configured (set VITE_OCR_URL)';
+
+const getOcrUrl = (): string => {
+  const url = (import.meta.env.VITE_OCR_URL as string | undefined)?.trim();
+  if (!url) throw new Error(OCR_NOT_CONFIGURED);
+  return url.replace(/\/+$/, '');
+};
+
 // Types
 interface ParsedCoupon {
   id: string | number;
@@ -79,7 +87,7 @@ const CreateReward = () => {
         reader.onloadend = async () => {
           try {
             const base64 = reader.result;
-            const res = await fetch('https://dark-lord-chamber-production.up.railway.app/api/process-image', {
+            const res = await fetch(`${getOcrUrl()}/api/process-image`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ image_data: base64 }),
@@ -105,13 +113,13 @@ const CreateReward = () => {
             } else {
               throw new Error(data.error || 'Parsing failed');
             }
-          } catch {
+          } catch (err) {
             setParsedResults(prev =>
               prev.map(item =>
                 item.id === itemId ? { ...item, status: 'failed' } : item
               )
             );
-            toast.error('AI parsing error on coupon');
+            toast.error(err instanceof Error && err.message === OCR_NOT_CONFIGURED ? OCR_NOT_CONFIGURED : 'AI parsing error on coupon');
           }
         };
         reader.readAsDataURL(file);
@@ -200,7 +208,7 @@ const CreateReward = () => {
       reader.onloadend = async () => {
         try {
           const base64 = reader.result;
-          const res = await fetch('https://dark-lord-chamber-production.up.railway.app/api/process-image', {
+          const res = await fetch(`${getOcrUrl()}/api/process-image`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ image_data: base64 }),
@@ -226,11 +234,11 @@ const CreateReward = () => {
           } else {
             throw new Error(data.error || 'Parsing failed');
           }
-        } catch {
+        } catch (err) {
           setParsedResults(prev =>
             prev.map((item, i) => i === index ? { ...item, status: 'failed' } : item)
           );
-          toast.error('Retry parsing failed');
+          toast.error(err instanceof Error && err.message === OCR_NOT_CONFIGURED ? OCR_NOT_CONFIGURED : 'Retry parsing failed');
         }
       };
       reader.readAsDataURL(item.file);

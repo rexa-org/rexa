@@ -15,6 +15,9 @@ import waitlistRoutes from './routes/waitlist.routes';
 
 const app = express();
 
+// Behind Vercel's proxy: use the real client IP for rate limiting
+app.set('trust proxy', 1);
+
 // Security Middleware
 app.use(helmet());
 app.use(mongoSanitize());

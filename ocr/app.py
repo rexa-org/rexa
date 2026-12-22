@@ -117,7 +117,12 @@ def parse_reward(ocr_text):
     if image_url:
         reward["image_url"] = image_url
     reward["ocr_text"] = ocr_text
-    return reward
+    return {
+        "success": True,
+        "ai_response": json.dumps(reward),
+        "image_url": reward.get("image_url"),
+        "ocr_text": ocr_text,
+    }
 
 
 @app.route("/api/process-image", methods=["POST"])
@@ -127,7 +132,8 @@ def process_image():
         if not image_data:
             return jsonify({"success": False, "error": "No image data provided"}), 400
         text = extract_text_from_image(decode_base64_image(image_data))
-        return jsonify(parse_reward(text))
+        result = parse_reward(text)
+        return jsonify(result), (200 if result.get("success") else 502)
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 

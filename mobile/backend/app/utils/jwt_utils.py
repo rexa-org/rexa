@@ -38,4 +38,4 @@ def get_current_user(token: str) -> Optional[Dict[str, Any]]:
     payload = decode_token(token)
     if payload and payload.get("type") == "access":
         return payload
-        return None
+    return None

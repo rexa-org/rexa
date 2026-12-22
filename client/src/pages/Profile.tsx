@@ -162,7 +162,7 @@ export const Profile = () => {
                                         type="text"
                                         required
                                         value={editedProfile?.name || ''}
-                                        onChange={handleNameChange}
+                                        onChange={(e) => setEditedProfile(prev => prev ? { ...prev, name: e.target.value } : prev)}
                                         className="w-full px-4 py-2.5 text-sm bg-gray-50 dark:bg-gray-900 border border-gray-250 dark:border-gray-700 rounded-2xl focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent text-gray-800 dark:text-white"
                                     />
                                 </div>

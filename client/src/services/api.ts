@@ -49,18 +49,16 @@ export const rewardApi = {
     getMyRewards: () => api.get('/rewards/user/my-rewards')
 };
 
-// Add interfaces for type safety
-interface Transaction {
-  id: string;
-  rewardId: string;
-  date: string;
-  // add other transaction properties as needed
+interface RedeemResponse {
+  userPoints?: number;
+  updatedRedeemingUser?: { points?: number };
 }
 
 // Transaction API endpoints
 export const transactionApi = {
-    getHistory: () => api.get<Transaction[]>('/transactions/history'),
-    redeemReward: (rewardId: string) => api.post<Transaction>(`/transactions/redeem/${rewardId}`)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    getHistory: () => api.get<any[]>('/transactions/history'),
+    redeemReward: (rewardId: string) => api.post<RedeemResponse>(`/transactions/redeem/${rewardId}`)
 };
 
 // Category API endpoints

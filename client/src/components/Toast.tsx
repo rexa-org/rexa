@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 
 interface ToastProps {
+    show: boolean;
     message: string;
-    type: 'success' | 'error';
+    type?: 'success' | 'error';
     onClose: () => void;
+    action?: { label: string; onClick: () => void };
 }
 
 export const Toast = ({ show, onClose, message, action }: ToastProps) => {

@@ -371,7 +371,7 @@ export const Landing = () => {
       <section className="landing-section problem-section">
         <div className="landing-container">
           <div className="section-label">The Problem</div>
-          <h2 class="section-headline">Most rewards are wasted.</h2>
+          <h2 className="section-headline">Most rewards are wasted.</h2>
           <p className="section-sub">Billions of rupees in reward value expire every year — not because people don't want them, but because the right reward never found the right person.</p>
 
           <div className="problem-layout">

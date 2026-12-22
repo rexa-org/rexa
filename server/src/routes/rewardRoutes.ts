@@ -1,5 +1,5 @@
 import express from 'express';
-import { auth, AuthRequest } from '../middleware/auth';
+import { auth, optionalAuth } from '../middleware/auth';
 import { 
     createReward, 
     getRewardById, 
@@ -15,7 +15,7 @@ const router = express.Router();
 
 // Public routes (no auth required)
 router.get('/', getAllAvailableRewards);
-router.get('/:id', getRewardById);
+router.get('/:id', optionalAuth, getRewardById);
 
 // Protected routes (auth required)
 router.use(auth);
