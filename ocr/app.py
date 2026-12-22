@@ -1,235 +1,141 @@
-from flask import Flask, render_template, request, jsonify
-from flask_cors import CORS
-import os
-import pytesseract as ocr
-from openai import OpenAI
-import cloudinary
-import cloudinary.uploader
-import cloudinary.api
-from PIL import Image
+"""reXa OCR service.
+
+Reads a coupon or reward screenshot with Tesseract, asks an OpenAI-compatible
+model to turn the text into a reward record, and optionally generates a cover
+image that is stored on Cloudinary. The web app calls POST /api/process-image.
+"""
 import base64
 import io
-import shutil
-import requests
 import json
+import os
+import re
+import shutil
+import tempfile
+
+import cloudinary
+import cloudinary.uploader
+import pytesseract
+import requests
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+from openai import OpenAI
+from PIL import Image
 
 app = Flask(__name__)
 CORS(app)
 
-# Dynamically find and set tesseract binary path
 tesseract_path = shutil.which("tesseract")
 if tesseract_path:
-    ocr.pytesseract.tesseract_cmd = tesseract_path
+    pytesseract.pytesseract.tesseract_cmd = tesseract_path
 else:
-    print("⚠️ Warning: Tesseract not found in PATH. Make sure it's installed.")
+    print("Warning: tesseract not found in PATH.")
 
-# Cloudinary configuration
 cloudinary.config(
     cloud_name=os.environ.get("CLOUD_NAME"),
     api_key=os.environ.get("CLOUDINARY_API_KEY"),
-    api_secret=os.environ.get("CLOUDINARY_API_SECRET")
+    api_secret=os.environ.get("CLOUDINARY_API_SECRET"),
 )
 
-# OpenAI configuration
 client = OpenAI(
     api_key=os.environ.get("OPENAI_API_KEY"),
     base_url=os.environ.get("OPENAI_BASE_URL"),
 )
 
-def decode_base64_image(image_data):
-    if image_data.startswith('data:image'):
-        image_data = image_data.split(',')[1]
-    image_bytes = base64.b64decode(image_data)
-    return Image.open(io.BytesIO(image_bytes))
+TEXT_MODEL = os.environ.get("OCR_TEXT_MODEL", "provider-1/gemma-2-27b-it")
+IMAGE_MODEL = os.environ.get("OCR_IMAGE_MODEL", "provider-4/imagen-4")
 
-def upload_to_cloudinary(image_data):
-    try:
-        if image_data.startswith('data:image'):
-            image_data = image_data.split(',')[1]
-        upload_result = cloudinary.uploader.upload(
-            f"data:image/png;base64,{image_data}",
-            folder="rewards_screenshots"
-        )
-        return upload_result['secure_url']
-    except Exception as e:
-        print(f"Cloudinary upload error: {str(e)}")
-        return None
+SYSTEM_PROMPT = """
+Extract a coupon code from the user's message and respond in this strict JSON format:
+{
+  "name": "Extracted from context if available, else a name based on the context",
+  "description": "Short description or summary of the offer",
+  "cupon-code": "The extracted coupon code, or 'No coupon code found', or 'Masked, ask user to unmask and upload screenshot'",
+  "category": "Inferred category such as shopping, food or travel, else null",
+  "image_url": "Filled in after image generation",
+  "expiry_date": "The coupon's expiry date, or null"
+}
+If there is no coupon code, write "cupon-code": "No coupon code found".
+If the code is masked or hidden, write "cupon-code": "Masked, ask user to unmask and upload screenshot".
+"""
+
+
+def decode_base64_image(image_data):
+    if image_data.startswith("data:image"):
+        image_data = image_data.split(",", 1)[1]
+    return Image.open(io.BytesIO(base64.b64decode(image_data)))
+
 
 def extract_text_from_image(image):
-    temp_path = "temp_image.png"
-    image.save(temp_path)
-    text = ocr.image_to_string(temp_path)
-    os.remove(temp_path)
-    return text
+    with tempfile.NamedTemporaryFile(suffix=".png") as tmp:
+        image.save(tmp.name)
+        return pytesseract.image_to_string(tmp.name)
 
-def analyze_with_ai(ocr_text):
-    system_prompt = '''
-You are Dark Lord Voldemort. Your task is to extract a **coupon code** from the user's message and respond in the following **strict JSON format**:
-{
-  "name": "Extracted from context if available, else put a name based on the context",
-  "description": "Short description or summary of the offer or message",
-  "cupon-code": "The extracted coupon code or a message like 'No coupon code found' or 'Masked, ask user to unmask and upload screenshot'",
-  "category": "Infer from context if possible, e.g., shopping, food, travel, etc., else null",
-  "image_url": "The URL of the generated image (to be filled after generation)",
-  "expiry_date": "The extracted coupon's expiry date if not found any return null"
-}
-If there is **no coupon code**, write: "cupon-code": "No coupon code found".
-If the code appears **masked or hidden**, write: "cupon-code": "Masked, ask user to unmask and upload screenshot".
-'''
-    user_prompt = f"output the strict JSON format for: '{ocr_text}'. Respond with JSON only."
-    response = client.chat.completions.create(
-        model="provider-1/gemma-2-27b-it",
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt}
-        ]
-    )
-    ai_json = response.choices[0].message.content
+
+def upload_to_cloudinary(image_base64):
     try:
-        ai_data = json.loads(ai_json)
+        result = cloudinary.uploader.upload(
+            f"data:image/png;base64,{image_base64}", folder="rewards_screenshots"
+        )
+        return result["secure_url"]
+    except Exception as e:
+        print(f"Cloudinary upload error: {e}")
+        return None
+
+
+def generate_cover_image(reward):
+    description = reward.get("description")
+    if not description or not os.environ.get("OPENAI_API_KEY"):
+        return None
+    prompt = f"{description}. Generate an image for this offer titled: {reward.get('name')}"
+    try:
+        result = client.images.generate(model=IMAGE_MODEL, prompt=prompt, n=1, size="1024x1024")
+        image_bytes = requests.get(result.data[0].url, timeout=30).content
+        return upload_to_cloudinary(base64.b64encode(image_bytes).decode("utf-8"))
+    except Exception as e:
+        print(f"Image generation/upload failed: {e}")
+        return None
+
+
+def parse_reward(ocr_text):
+    response = client.chat.completions.create(
+        model=TEXT_MODEL,
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": f"Output the strict JSON format for: '{ocr_text}'. Respond with JSON only."},
+        ],
+    )
+    content = response.choices[0].message.content
+    try:
+        reward = json.loads(content)
     except Exception:
-        import re
-        match = re.search(r'\{.*\}', ai_json, re.DOTALL)
-        if match:
-            ai_data = json.loads(match.group(0))
-        else:
-            return ai_json
+        match = re.search(r"\{.*\}", content, re.DOTALL)
+        if not match:
+            return {"success": False, "error": "Model did not return JSON", "raw": content}
+        reward = json.loads(match.group(0))
 
-    description = ai_data.get('description', None)
-    if description:
-        api_key = os.environ.get("OPENAI_API_KEY")
-        if api_key:
-            a4f_client = OpenAI(
-                api_key=api_key,
-                base_url=os.environ.get("OPENAI_BASE_URL"),
-            )
-            try:
-                creative_suffix = "so generate an image on this offer and this is the title: {ai_data.get('name', None)"
-                creative_prompt = f"{description}, {creative_suffix}"
-                gen_response = a4f_client.images.generate(
-                    model="provider-4/imagen-4",
-                    prompt=creative_prompt,
-                    n=1,
-                    size="1024x1024"
-                )
-                gen_image_url = gen_response.data[0].url
-                image_bytes = download_image_from_url(gen_image_url)
-                image_base64 = base64.b64encode(image_bytes).decode('utf-8')
-                cloudinary_url = upload_to_cloudinary(image_base64)
-                if cloudinary_url:
-                    ai_data['image_url'] = cloudinary_url
-            except Exception as e:
-                print(f"Image generation/upload failed: {e}")
-    return json.dumps(ai_data)
+    image_url = generate_cover_image(reward)
+    if image_url:
+        reward["image_url"] = image_url
+    reward["ocr_text"] = ocr_text
+    return reward
 
-# Helper to download image from URL as bytes
-def download_image_from_url(url):
-    response = requests.get(url)
-    response.raise_for_status()
-    return response.content
 
-@app.route('/')
-def index():
-    return render_template('index.html')
-
-@app.route('/api/process-image', methods=['POST'])
+@app.route("/api/process-image", methods=["POST"])
 def process_image():
     try:
-        data = request.get_json()
-        image_data = data.get('image_data', '')
+        image_data = (request.get_json() or {}).get("image_data", "")
         if not image_data:
-            return jsonify({'success': False, 'error': 'No image data provided'}), 400
-
-        image = decode_base64_image(image_data)
-        ocr_text = extract_text_from_image(image)
-        ai_response = analyze_with_ai(ocr_text)
-        return jsonify(json.loads(ai_response))
+            return jsonify({"success": False, "error": "No image data provided"}), 400
+        text = extract_text_from_image(decode_base64_image(image_data))
+        return jsonify(parse_reward(text))
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        return jsonify({"success": False, "error": str(e)}), 500
 
-@app.route('/api/chat', methods=['POST'])
-def chat():
-    try:
-        data = request.get_json()
-        message = data.get('message', '')
-        image_data = data.get('image_data', '')
-        timestamp = data.get('timestamp')
 
-        if image_data:
-            image = decode_base64_image(image_data)
-            ocr_text = extract_text_from_image(image)
-            ai_response = analyze_with_ai(ocr_text)
-            response_json = json.loads(ai_response)
-            response_json['timestamp'] = timestamp
-            return jsonify(response_json)
-        return jsonify({'success': True, 'response': '', 'timestamp': timestamp})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-@app.route('/api/generate-image', methods=['POST'])
-def generate_image():
-    try:
-        data = request.get_json()
-        prompt = data.get('prompt', '')
-        if not prompt:
-            return jsonify({'success': False, 'error': 'No prompt provided'}), 400
-
-        # Use OpenAI-compatible API
-        api_key = os.environ.get("OPENAI_API_KEY")
-        if not api_key:
-            return jsonify({'success': False, 'error': 'API key not set'}), 500
-        client = OpenAI(
-            api_key=api_key,
-            base_url=os.environ.get("OPENAI_BASE_URL"),
-        )
-        response = client.images.generate(
-            model="provider-4/imagen-4",
-            prompt=prompt,
-            n=1,
-            size="1024x1024"
-        )
-        image_url = response.data[0].url
-
-        # Download the generated image
-        image_bytes = download_image_from_url(image_url)
-        image_base64 = base64.b64encode(image_bytes).decode('utf-8')
-
-        # Upload to Cloudinary
-        cloudinary_url = upload_to_cloudinary(image_base64)
-        if not cloudinary_url:
-            return jsonify({'success': False, 'error': 'Failed to upload image to Cloudinary'}), 500
-
-        return jsonify({'success': True, 'cloudinary_url': cloudinary_url, 'original_url': image_url})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-@app.route('/health')
+@app.route("/health")
 def health_check():
-    return jsonify({
-        'status': 'healthy',
-        'message': 'The Dark Lord\'s Chamber is operational',
-        'version': '1.0.0'
-    })
+    return jsonify({"status": "healthy", "service": "rexa-ocr"})
 
-@app.errorhandler(404)
-def not_found(error):
-    return jsonify({
-        'error': 'Page not found',
-        'message': 'The Chamber of Secrets has no such entrance...'
-    }), 404
 
-@app.errorhandler(500)
-def internal_error(error):
-    return jsonify({
-        'error': 'Internal server error',
-        'message': 'The Dark Lord\'s magic has failed...'
-    }), 500
-
-if __name__ == '__main__':
-    os.makedirs('templates', exist_ok=True)
-    os.makedirs('static/css', exist_ok=True)
-    os.makedirs('static/js', exist_ok=True)
-    print("🌑 Dark Lord's Chamber is starting...")
-    print("🔮 Access the application at: http://localhost:5000")
-    print("💀 The Dark Lord awaits your presence...")
-    app.run(debug=True, host='0.0.0.0', port=5000)
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
