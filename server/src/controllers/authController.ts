@@ -1,17 +1,17 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/user.model';
 import { Otp } from '../models/otp.model';
 import { Transaction } from '../models/transaction.model';
-import { JWT_CONFIG } from '../config/jwt.config';
 import { AuthRequest } from '../middleware/auth';
 import { CONFIG } from '../config/config';
 import { sendEmail } from '../services/email';
 
 // Generate 6-digit OTP
 const generateOtp = (): string => {
-    return Math.floor(100000 + Math.random() * 900000).toString();
+    return crypto.randomInt(100000, 1000000).toString();
 };
 
 export const register = async (req: Request, res: Response) => {
@@ -115,23 +115,6 @@ export const verifyOtp = async (req: Request, res: Response) => {
         await user.save();
         await otpDoc.deleteOne();
 
-        // Generate JWT token
-        const token = jwt.sign(
-            { userId: user._id },
-            JWT_CONFIG.secret || 'fallback-secret-key',
-            { expiresIn: JWT_CONFIG.expiresIn }
-        );
-
-        // Return success without sending password
-        const userResponse = {
-            id: user._id,
-            name: user.name,
-            email: user.email,
-            points: user.points,
-            redeemedRewards: user.redeemedRewards,
-            isVerified: user.isVerified
-        };
-
         res.json({
             message: 'Email verified successfully',
             success : true 
@@ -213,7 +196,7 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
         }
 
         // Check if email is already taken by another user
-        if (email !== user.email) {
+        if (email && email !== user.email) {
             const existingUser = await User.findOne({ email });
             if (existingUser) {
                 return res.status(400).json({ message: 'Email already in use' });
@@ -251,12 +234,12 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
             if (!isValidPassword) {
                 return res.status(400).json({ message: 'Current password is incorrect' });
             }
-            const hashedPassword = await bcrypt.hash(newPassword, 10);
-            user.password = hashedPassword;
+            // Hashed by the model's pre-save hook
+            user.password = newPassword;
         }
 
-        user.name = name;
-        user.email = email;
+        if (name) user.name = name;
+        if (email) user.email = email;
         await user.save();
 
         // Return user without password

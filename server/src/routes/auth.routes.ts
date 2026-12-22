@@ -1,6 +1,7 @@
 import express from 'express';
 import { register, login, getProfile, updateProfile, verifyOtp, resendOtp, dailyCheckIn } from '../controllers/authController';
 import { auth } from '../middleware/auth';
+import { authAttemptLimiter } from '../middleware/rateLimiter';
 
 const router = express.Router();
 
@@ -11,9 +12,9 @@ router.get('/test', (req, res) => {
 
 // Public routes
 router.post('/register', register);
-router.post('/login', login);
-router.post('/verify-otp', verifyOtp);
-router.post('/resend-otp', resendOtp);
+router.post('/login', authAttemptLimiter, login);
+router.post('/verify-otp', authAttemptLimiter, verifyOtp);
+router.post('/resend-otp', authAttemptLimiter, resendOtp);
 
 // Protected routes
 router.get('/profile', auth, getProfile);
