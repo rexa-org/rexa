@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { api, authApi } from '../services/api';
+import { CONFIG } from '../config/config';
 
 export interface User {
     _id: string;
@@ -30,16 +31,16 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
     const [isAuthenticated, setIsAuthenticated] = useState(() => {
-        return !!localStorage.getItem('token');
+        return !!localStorage.getItem(CONFIG.TOKEN_KEY);
     });
     const [isLoading, setIsLoading] = useState(true);
 
     const setAuthToken = (token: string | null) => {
         if (token) {
-            localStorage.setItem('token', token);
+            localStorage.setItem(CONFIG.TOKEN_KEY, token);
             api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
         } else {
-            localStorage.removeItem('token');
+            localStorage.removeItem(CONFIG.TOKEN_KEY);
             delete api.defaults.headers.common['Authorization'];
         }
     };
@@ -59,7 +60,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const fetchProfile = async () => {
         try {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem(CONFIG.TOKEN_KEY);
             if (!token) {
                 setIsLoading(false);
                 return;
@@ -70,7 +71,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             setUser(response.data);
             setIsAuthenticated(true);
         } catch (error) {
-            if (localStorage.getItem('token')) {
+            if (localStorage.getItem(CONFIG.TOKEN_KEY)) {
                 console.error('Failed to load profile:', error);
             }
             logout();

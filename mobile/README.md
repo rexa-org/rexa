@@ -91,6 +91,17 @@ npm start
 # Then press a / i, or scan the QR code with Expo Go
 ```
 
+Android debug APK:
+
+```bash
+cd mobile
+npx expo prebuild --platform android
+cd android
+./gradlew assembleDebug
+```
+
+The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. A local `assembleDebug` succeeded and produced a 165 MB debug APK. That binary is too large to commit.
+
 Point the client at your API URL where the app reads its backend base URL (update as needed for your local setup).
 
 ## Environment variables

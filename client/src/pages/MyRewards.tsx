@@ -7,6 +7,7 @@ import { SkeletonLoader } from '../components/SkeletonLoader';
 import { EmptyState } from '../components/EmptyState';
 import { toast } from 'react-hot-toast';
 import { FloatingActionButton } from '../components/FloatingActionButton';
+import { formatExpiry } from '../utils/format';
 
 interface Reward {
   _id: string;
@@ -37,7 +38,7 @@ export const MyRewards = () => {
       setRewards(rewardsData);
     } catch (err) {
       console.error('Error fetching rewards:', err);
-      toast.error('Failed to load your rewards');
+      toast.error('Could not load your listings.');
       setRewards([]);
     } finally {
       setLoading(false);
@@ -47,11 +48,11 @@ export const MyRewards = () => {
   const handleDelete = async (rewardId: string) => {
     try {
       await rewardApi.delete(rewardId);
-      toast.success('Reward deleted successfully');
+      toast.success('Listing deleted.');
       fetchMyRewards();
     } catch (err) {
       console.error('Error deleting reward:', err);
-      toast.error('Failed to delete reward');
+      toast.error('Could not delete this listing.');
     }
   };
 
@@ -61,7 +62,7 @@ export const MyRewards = () => {
 
   if (loading) {
     return (
-      <PageLayout title="My Rewards">
+      <PageLayout title="My listings">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array(3).fill(null).map((_, i) => (
             <SkeletonLoader key={i} />
@@ -73,21 +74,24 @@ export const MyRewards = () => {
 
   if (rewards.length === 0) {
     return (
-      <PageLayout title="My Rewards">
+      <PageLayout title="My listings">
         <div className="col-span-full flex justify-center items-center min-h-[50vh]">
-          <EmptyState />
+          <EmptyState
+            title="You have not listed a reward yet"
+            description="Add a coupon or voucher you will not use so someone else can redeem it."
+          />
         </div>
         <FloatingActionButton
           onClick={() => navigate('/rewards/create')}
           Icon={FiPlusCircle}
-          label="Create Reward"
+          label="List a reward"
         />
       </PageLayout>
     );
   }
 
   return (
-    <PageLayout title="My Rewards">
+    <PageLayout title="My listings">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {rewards.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((reward) => (
           <div key={reward._id} className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg overflow-hidden border border-gray-200 dark:border-gray-700 flex flex-col justify-between">
@@ -109,12 +113,12 @@ export const MyRewards = () => {
 
                 <div className="flex items-center gap-2 text-sm">
                   <FiShoppingBag className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-                  <span className="font-medium text-gray-800 dark:text-white">{reward.points} Points</span>
+                  <span className="font-medium text-gray-800 dark:text-white">{reward.points} pts</span>
                 </div>
 
                 <div className="flex items-center gap-2 text-sm">
                   <FiCalendar className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-                  <span className="text-gray-700 dark:text-gray-300">Expires: {new Date(reward.expiryDate).toLocaleDateString()}</span>
+                  <span className="text-gray-700 dark:text-gray-300">{reward.expiryDate ? `Expires ${formatExpiry(reward.expiryDate)}` : 'No expiry'}</span>
                 </div>
               </div>
             </div>
@@ -147,7 +151,7 @@ export const MyRewards = () => {
             <span className="font-semibold text-gray-800 dark:text-white">
               {Math.min(currentPage * itemsPerPage, rewards.length)}
             </span>{' '}
-            of <span className="font-semibold text-gray-800 dark:text-white">{rewards.length}</span> rewards
+            of <span className="font-semibold text-gray-800 dark:text-white">{rewards.length}</span> listings
           </div>
 
           <div className="flex items-center space-x-1.5">
@@ -187,7 +191,7 @@ export const MyRewards = () => {
       <FloatingActionButton
         onClick={() => navigate('/rewards/create')}
         Icon={FiPlusCircle}
-        label="Create Reward"
+        label="List a reward"
       />
     </PageLayout>
   );

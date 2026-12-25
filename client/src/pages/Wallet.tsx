@@ -58,7 +58,7 @@ export const Wallet = () => {
     const remaining = cooldown - (Date.now() - lastCheckIn);
     if (remaining <= 0) return null;
     const hours = Math.floor(remaining / (60 * 60 * 1000));
-    const minutes = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 105)); // approximate minutes
+    const minutes = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 1000));
     return `${hours}h ${minutes}m`;
   };
 
@@ -67,7 +67,7 @@ export const Wallet = () => {
       setCheckingIn(true);
       await authApi.checkin();
       setCheckinSuccess(true);
-      toast.success('🎉 Claimed 50 daily reX Points!');
+      toast.success('50 points added to your wallet.');
       await fetchProfile();
       await fetchTransactions();
       setTimeout(() => setCheckinSuccess(false), 3000);
@@ -127,9 +127,9 @@ export const Wallet = () => {
           
           <div className="flex justify-between items-start z-10">
             <div>
-              <p className="text-[10px] uppercase font-bold tracking-widest text-cyan-400">Digital Ledger Card</p>
-              <h4 className="text-xl font-extrabold tracking-tight mt-1 bg-gradient-to-r from-white to-slate-350 bg-clip-text text-transparent">
-                  reXa Points
+              <p className="text-[10px] uppercase font-bold tracking-widest text-cyan-400">Wallet</p>
+              <h4 className="text-xl font-extrabold tracking-tight mt-1 text-white">
+                  reXa points
               </h4>
             </div>
             <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center backdrop-blur-sm">
@@ -149,7 +149,7 @@ export const Wallet = () => {
                 {user?.name.toUpperCase()}
             </span>
             <span className="text-[10px] font-bold text-slate-400">
-                ACTIVE SWAPPER
+                MEMBER
             </span>
           </div>
         </motion.div>
@@ -245,7 +245,7 @@ export const Wallet = () => {
               <h3 className="font-bold text-lg text-gray-800 dark:text-white">Daily Check-In</h3>
               {checkInReady ? (
                 <p className="text-sm text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1">
-                  <FiZap className="w-4 h-4 fill-current animate-pulse" /> +50 points waiting for you!
+                  <FiZap className="w-4 h-4" /> 50 points available today
                 </p>
               ) : (
                 <p className="text-sm text-gray-400 flex items-center gap-1">
@@ -269,7 +269,7 @@ export const Wallet = () => {
             ) : checkinSuccess ? (
               <span className="flex items-center justify-center gap-1"><FiCheck /> Claimed!</span>
             ) : checkInReady ? (
-              'Claim 50 Points'
+              'Claim 50 pts'
             ) : (
               'Claimed ✓'
             )}
@@ -301,13 +301,13 @@ export const Wallet = () => {
             <p className="text-xs text-gray-450 mt-1">Transfer, list, or check in to log point transactions.</p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-50 dark:divide-gray-700/40">
+          <div className="divide-y divide-gray-50 dark:divide-gray-700/40 pb-2">
             {transactions.slice(0, 5).map((tx) => {
               const credit = isCredit(tx);
               return (
                 <div
                   key={tx._id}
-                  className="flex items-center gap-4 px-6 py-4.5 hover:bg-gray-50/60 dark:hover:bg-gray-700/20 transition-colors"
+                  className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 dark:hover:bg-gray-700/20 transition-colors"
                 >
                   {/* Type Icon */}
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border ${getTypeBadgeColor(tx.type)} border-transparent`}>
@@ -318,7 +318,7 @@ export const Wallet = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-gray-800 dark:text-white capitalize">
-                        {tx.type.replace('_', ' ')}
+                        {tx.type === 'signup_bonus' ? 'Welcome bonus' : tx.type === 'checkin' ? 'Daily check-in' : tx.type === 'admin_adjustment' ? 'Admin adjustment' : tx.type}
                       </span>
                       {tx.reward && (
                         <span className="text-xs text-gray-400 truncate max-w-[140px] font-medium bg-gray-50 dark:bg-gray-700 px-2 py-0.5 rounded">

@@ -31,6 +31,12 @@ yarn-error.log*
 # Local
 *.local
 
+# Generated native projects and Android packages
+mobile/mobile/android/
+mobile/mobile/ios/
+*.apk
+*.aab
+
 # Environment variables
 .env
 .env.local

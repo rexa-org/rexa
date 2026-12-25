@@ -1,18 +1,35 @@
+import { useEffect } from 'react';
 import { BrowserRouter as Router, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppRoutes } from './routes';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
+import { DemoBanner } from './components/DemoBanner';
+import { CONFIG } from './config/config';
 
 function AppContent() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
+  const isLanding = location.pathname === '/';
 
-  if (location.pathname === '/') {
+  useEffect(() => {
+    document.documentElement.style.setProperty('--demo-offset', CONFIG.DEMO_MODE ? '40px' : '0px');
+  }, []);
+
+  if (isLoading && !isLanding) {
+    return (
+      <div className="min-h-screen bg-[#f5f8fc] flex items-center justify-center">
+        <div className="h-10 w-10 rounded-full border-2 border-[#00274d]/20 border-t-[#00274d] animate-spin" />
+      </div>
+    );
+  }
+
+  if (isLanding) {
     return (
       <>
-        <Toaster position="top-right" />
+        <Toaster position="top-center" containerStyle={{ top: CONFIG.DEMO_MODE ? 56 : 16 }} />
+        {CONFIG.DEMO_MODE && <DemoBanner />}
         <AppRoutes />
       </>
     );
@@ -20,18 +37,15 @@ function AppContent() {
 
   return (
     <>
-      <Toaster position="top-right" />
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
+      <Toaster position="top-center" containerStyle={{ top: CONFIG.DEMO_MODE ? 56 : 16 }} />
+      <div className="min-h-screen overflow-x-hidden bg-[#f5f8fc] dark:bg-gray-900 flex flex-col">
+        {CONFIG.DEMO_MODE && <DemoBanner />}
         <Navbar />
         <div className="flex-1 flex">
           {isAuthenticated && <Sidebar />}
-          <main
-            className={`flex-1 px-4 py-8 ${
-              isAuthenticated ? 'pl-20 sm:pl-24' : ''
-            }`}
-          >
+          <div className={`flex-1 min-w-0 ${isAuthenticated ? 'sm:pl-16 lg:pl-20 pb-20 sm:pb-0' : ''}`}>
             <AppRoutes />
-          </main>
+          </div>
         </div>
         <Footer />
       </div>
@@ -51,25 +65,15 @@ function App() {
 
 export default App;
 
-
 const Footer = () => {
-    const year = new Date().getFullYear();
-  
-    return (
-      <footer className="bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 py-6 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row justify-center items-center gap-4">
-            <div className="text-center">
-              <div className="font-bold text-xl text-blue-600 dark:text-cyan-400">
-                reXa
-              </div>
-              <div className="text-gray-500 dark:text-gray-400 text-sm">
-                © {year} All rights reserved
-              </div>
-            </div>
-          </div>
-        </div>
-      </footer>
-    );
-  };
-  
+  const year = new Date().getFullYear();
+
+  return (
+    <footer className="bg-white dark:bg-gray-900 border-t border-[#d6e8f5] dark:border-gray-700 py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-[#7aa3be]">
+        <span className="font-semibold text-[#00274d] dark:text-white">reXa</span>
+        <span>© {year} reXa. All rights reserved.</span>
+      </div>
+    </footer>
+  );
+};

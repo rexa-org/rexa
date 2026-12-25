@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { waitlistApi } from '../services/api';
 import { toast } from 'react-hot-toast';
 
 export const Landing = () => {
   const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [waitlistStatus, setWaitlistStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [waitlistMessage, setWaitlistMessage] = useState('');
 
   const handleWaitlistSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -18,18 +20,23 @@ export const Landing = () => {
     try {
       setSubmitting(true);
       const res = await waitlistApi.join(trimmedEmail);
-      const message = res.data.message || 'Joined waitlist successfully! 🚀';
+      const message = res.data.message || 'You are on the waitlist. We will write when a place opens.';
 
       if (res.data.alreadyExists) {
-        toast(message, { icon: 'ℹ️' });
+        toast(message);
       } else {
         toast.success(message);
       }
 
       setEmail('');
-    } catch (err: any) {
-      const errMsg = err.response?.data?.message || 'Failed to join waitlist. Please try again.';
+      setWaitlistStatus('success');
+      setWaitlistMessage(message);
+    } catch (err: unknown) {
+      const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+        || 'Could not join the waitlist. Try again.';
       toast.error(errMsg);
+      setWaitlistStatus('error');
+      setWaitlistMessage(errMsg);
     } finally {
       setSubmitting(false);
     }
@@ -66,7 +73,7 @@ export const Landing = () => {
         }
 
         /* NAV */
-        .landing-nav { position: fixed; top:0; left:0; right:0; z-index:100; display:flex; align-items:center; justify-content:space-between; padding:0 48px; height:64px; background:rgba(255,255,255,0.92); backdrop-filter:blur(20px); border-bottom:1px solid rgba(0,39,77,0.08); }
+        .landing-nav { position: fixed; top:var(--demo-offset, 0px); left:0; right:0; z-index:100; display:flex; align-items:center; justify-content:space-between; padding:0 48px; height:64px; background:rgba(255,255,255,0.92); backdrop-filter:blur(20px); border-bottom:1px solid rgba(0,39,77,0.08); }
         .nav-logo { font-family:var(--font-display); font-size:22px; color:var(--text-primary); letter-spacing:-0.5px; text-decoration:none; display:flex; align-items:center; gap:6px; }
         .nav-logo .dot { width:8px; height:8px; background:var(--accent); border-radius:50%; margin-bottom:2px; }
         .nav-links { display:flex; align-items:center; gap:36px; list-style:none; }
@@ -74,6 +81,8 @@ export const Landing = () => {
         .nav-links a:hover { color:var(--text-primary); }
         .nav-cta { background:var(--navy) !important; color:var(--white) !important; padding:9px 20px; border-radius:var(--r-full); font-size:14px !important; font-weight:500 !important; text-decoration:none; transition:opacity 0.2s, transform 0.2s !important; display:inline-block; }
         .nav-cta:hover { opacity:0.85; transform:translateY(-1px); }
+        .nav-mobile { display:none; }
+        .nav-mobile-panel { display:none; }
 
         /* HERO */
         .hero { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:120px 48px 80px; text-align:center; position:relative; overflow:hidden; }
@@ -187,7 +196,8 @@ export const Landing = () => {
         .cta-sub { font-size:17px; font-weight:300; color:rgba(255,255,255,0.45); margin:0 auto 52px; max-width:420px; line-height:1.65; }
         .btn-light { background:var(--accent); color:var(--navy-deep); border:none; padding:14px 32px; border-radius:var(--r-full); font-family:var(--font-body); font-size:15px; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:8px; transition:transform 0.2s,opacity 0.2s; }
         .btn-light:hover { transform:translateY(-2px); opacity:0.92; }
-        .cta-note { font-size:13px; color:rgba(255,255,255,0.2); margin-top:24px; font-weight:300; }
+        .cta-note { font-size:13px; color:rgba(255,255,255,0.45); margin-top:24px; font-weight:300; }
+        @media(max-width:640px){ #waitlist form { flex-direction:column; } }
 
         /* FOOTER */
         .landing-footer { padding:48px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
@@ -210,7 +220,7 @@ export const Landing = () => {
         .reveal { opacity:1; transform:none; }
 
         @media(max-width:900px){
-          .landing-nav{padding:0 24px} .landing-nav .nav-links{display:none} .landing-section{padding:80px 24px}
+          .landing-nav{padding:0 24px} .landing-nav .nav-links{display:none} .nav-mobile{display:inline-flex;background:transparent;border:0;color:var(--navy);font-size:14px;font-weight:500;cursor:pointer} .nav-mobile-panel{display:flex;flex-direction:column;gap:12px;position:fixed;top:calc(64px + var(--demo-offset, 0px));left:0;right:0;background:rgba(255,255,255,0.98);border-bottom:1px solid var(--border);padding:16px 24px;z-index:99} .nav-mobile-panel a{color:var(--text-secondary);text-decoration:none;font-size:15px} .landing-section{padding:80px 24px}
           .hero{padding:100px 24px 60px} .hero-cards{display:none}
           .problem-layout,.market-layout{grid-template-columns:1fr}
           .problem-grid{grid-template-columns:1fr 1fr}
@@ -224,20 +234,42 @@ export const Landing = () => {
 
       {/* NAV */}
       <nav className="landing-nav">
-        <a href="#" className="nav-logo">reXa<span className="dot"></span></a>
+        <a href="/" className="nav-logo">reXa<span className="dot"></span></a>
         <ul className="nav-links">
           <li><a href="#how">How it works</a></li>
           <li><a href="#marketplace">Marketplace</a></li>
           <li><a href="#vision">Vision</a></li>
-          {isAuthenticated && (
+          <li>
+            <Link to="/marketplace">Browse listings</Link>
+          </li>
+          {isAuthenticated ? (
             <li>
               <Link to="/marketplace" className="nav-cta">
-                Go to Marketplace
+                Open marketplace
+              </Link>
+            </li>
+          ) : (
+            <li>
+              <Link to="/signin" className="nav-cta">
+                Sign in
               </Link>
             </li>
           )}
         </ul>
+        <button className="nav-mobile" type="button" onClick={() => setMenuOpen((open) => !open)}>
+          {menuOpen ? 'Close' : 'Menu'}
+        </button>
       </nav>
+      {menuOpen && (
+        <div className="nav-mobile-panel">
+          <a href="#how" onClick={() => setMenuOpen(false)}>How it works</a>
+          <a href="#marketplace" onClick={() => setMenuOpen(false)}>Marketplace</a>
+          <Link to="/marketplace" onClick={() => setMenuOpen(false)}>Browse listings</Link>
+          <Link to={isAuthenticated ? '/marketplace' : '/signin'} onClick={() => setMenuOpen(false)}>
+            {isAuthenticated ? 'Open marketplace' : 'Sign in'}
+          </Link>
+        </div>
+      )}
 
       {/* HERO */}
       <section className="hero">
@@ -287,16 +319,13 @@ export const Landing = () => {
           </h1>
           <p className="hero-sub">A marketplace where unused coupons, cashback offers, subscriptions, and loyalty perks become real value — for you or someone else.</p>
           <div className="hero-actions">
-            <a href="#waitlist" className="btn-primary">
-              Join Waitlist
+            <Link to="/marketplace" className="btn-primary">
+              Browse the marketplace
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2.5 7h9M8 3.5l3.5 3.5L8 10.5"/></svg>
+            </Link>
+            <a href="#waitlist" className="btn-secondary">
+              Join the waitlist
             </a>
-            {isAuthenticated && (
-              <Link to="/marketplace" className="btn-secondary">
-                Go to Dashboard
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M2.5 7h9M8 3.5l3.5 3.5L8 10.5"/></svg>
-              </Link>
-            )}
           </div>
 
           {/* Floating UI Cards */}
@@ -769,8 +798,8 @@ export const Landing = () => {
         <div className="cta-bg" />
         <div className="cta-inner">
           <div className="cta-eyebrow">Get Early Access</div>
-          <h2 className="cta-headline">Join the reXa waitlist today.</h2>
-          <p className="cta-sub">Sign up with your email to claim 100 free reX points upon beta launch.</p>
+          <h2 className="cta-headline">Join the reXa waitlist.</h2>
+          <p className="cta-sub">Leave your email and we will write when a place opens.</p>
           
           <div style={{ maxWidth: '480px', margin: '0 auto' }}>
             <form onSubmit={handleWaitlistSubmit} style={{ display: 'flex', gap: '10px' }}>
@@ -798,11 +827,16 @@ export const Landing = () => {
                 className="btn-light"
                 style={{ borderRadius: '9999px', fontWeight: 700, strokeWidth: '0px', whiteSpace: 'nowrap' }}
               >
-                {submitting ? 'Signing up...' : 'Join Waitlist'}
+                {submitting ? 'Joining…' : 'Join waitlist'}
               </button>
             </form>
           </div>
-          <div className="cta-note">Waitlist entries are secured in the reXa cluster database.</div>
+          {waitlistStatus !== 'idle' && (
+            <p className="cta-note" style={{ color: waitlistStatus === 'error' ? '#fca5a5' : 'rgba(255,255,255,0.7)', marginTop: '16px' }}>
+              {waitlistMessage}
+            </p>
+          )}
+          <div className="cta-note">We use this address only to contact you about access.</div>
         </div>
       </section>
 

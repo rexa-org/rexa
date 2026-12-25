@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { motion } from 'framer-motion';
-import { FiMail, FiLock, FiArrowRight, FiShield, FiUser } from 'react-icons/fi';
+import { FiMail, FiLock, FiArrowRight } from 'react-icons/fi';
+import { CONFIG } from '../config/config';
+import { DEMO_ACCOUNTS } from '../services/demoStore';
 
 export const SignIn = () => {
     const [email, setEmail] = useState('');
@@ -16,39 +17,34 @@ export const SignIn = () => {
     const handleLoginSuccess = () => {
         const params = new URLSearchParams(location.search);
         const redirectTo = params.get('redirect');
-        
-        if (redirectTo && 
-            redirectTo !== '/signin' && 
-            redirectTo !== '/register' && 
+
+        if (redirectTo &&
+            redirectTo !== '/signin' &&
+            redirectTo !== '/register' &&
             !redirectTo.includes('redirect=')) {
             navigate(redirectTo);
         } else {
             navigate('/marketplace');
         }
-        toast.success('Welcome back to reXa! 🎉');
+        toast.success('Signed in.');
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        
-        if (!email.trim() || !password.trim()) {
-            toast.error('Please fill in all fields');
-            return;
-        }
 
-        // Restrict sign-in to demo accounts only during private beta
-        const isDemo = email.trim().toLowerCase() === 'admin@rexa.com' || email.trim().toLowerCase() === 'jane@rexa.com';
-        if (!isDemo) {
-            toast.error('Public sign-ins are closed during the private beta. Please join the waitlist!');
+        if (!email.trim() || !password.trim()) {
+            toast.error('Enter your email and password.');
             return;
         }
 
         setIsLoading(true);
         try {
-            await login(email, password);
+            await login(email.trim(), password);
             handleLoginSuccess();
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Failed to sign in');
+        } catch (error: unknown) {
+            const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
+                || 'Could not sign in. Check your details and try again.';
+            toast.error(message);
         } finally {
             setIsLoading(false);
         }
@@ -56,130 +52,117 @@ export const SignIn = () => {
 
     const handleDemoLogin = async (role: 'user' | 'admin') => {
         setIsLoading(true);
-        const demoEmail = role === 'admin' ? 'admin@rexa.com' : 'jane@rexa.com';
-        const demoPassword = 'password123';
+        const account = DEMO_ACCOUNTS[role];
 
         try {
-            await login(demoEmail, demoPassword);
+            await login(account.email, account.password);
             handleLoginSuccess();
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Failed to sign in as demo user');
+        } catch (error: unknown) {
+            const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
+                || 'Demo sign-in failed. Try again, or use a live account if this site is connected to an API.';
+            toast.error(message);
         } finally {
             setIsLoading(false);
         }
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-tr from-slate-900 via-slate-800 to-cyan-950/40 py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-            {/* Background elements */}
-            <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
-            <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl translate-x-1/2 translate-y-1/2 pointer-events-none" />
-
-            <motion.div 
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
-                className="max-w-md w-full space-y-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md p-8 rounded-3xl shadow-xl border border-gray-100 dark:border-gray-700/50 relative z-10"
-            >
-                {/* Branding Title */}
-                <div className="text-center">
-                    <h2 className="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-500 to-blue-500 bg-clip-text text-transparent">
-                        reXa
-                    </h2>
-                    <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                        Sign in to the reward exchange marketplace
+        <div className="min-h-[80vh] flex items-center justify-center py-12 px-4">
+            <div className="max-w-md w-full bg-white dark:bg-gray-800 p-8 rounded-2xl border border-[#d6e8f5] dark:border-gray-700 shadow-sm">
+                <div className="text-center mb-8">
+                    <h1 className="text-3xl font-semibold tracking-tight text-[#00274d] dark:text-white">
+                        Sign in
+                    </h1>
+                    <p className="mt-2 text-sm text-[#2e5a7a] dark:text-gray-400">
+                        Use your reXa account to list, swap, and redeem rewards.
                     </p>
                 </div>
 
-                {/* Form */}
-                <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
-                    <div className="space-y-4">
-                        {/* Email Input */}
-                        <div className="relative">
-                            <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
-                                <FiMail className="w-5 h-5" />
-                            </span>
+                <form className="space-y-4" onSubmit={handleSubmit}>
+                    <label className="block">
+                        <span className="sr-only">Email</span>
+                        <span className="relative block">
+                            <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#7aa3be]" />
                             <input
                                 id="email"
                                 name="email"
                                 type="email"
+                                autoComplete="email"
                                 required
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 disabled={isLoading}
-                                className="w-full pl-11 pr-4 py-3 text-sm bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700/80 text-gray-800 dark:text-white rounded-2xl focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
+                                className="w-full pl-11 pr-4 py-3 text-sm bg-[#f5f8fc] dark:bg-gray-900 border border-[#d6e8f5] dark:border-gray-700 text-[#00274d] dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00b9f1]"
                                 placeholder="Email address"
                             />
-                        </div>
+                        </span>
+                    </label>
 
-                        {/* Password Input */}
-                        <div className="relative">
-                            <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
-                                <FiLock className="w-5 h-5" />
-                            </span>
+                    <label className="block">
+                        <span className="sr-only">Password</span>
+                        <span className="relative block">
+                            <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#7aa3be]" />
                             <input
                                 id="password"
                                 name="password"
                                 type="password"
+                                autoComplete="current-password"
                                 required
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 disabled={isLoading}
-                                className="w-full pl-11 pr-4 py-3 text-sm bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700/80 text-gray-800 dark:text-white rounded-2xl focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
+                                className="w-full pl-11 pr-4 py-3 text-sm bg-[#f5f8fc] dark:bg-gray-900 border border-[#d6e8f5] dark:border-gray-700 text-[#00274d] dark:text-white rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00b9f1]"
                                 placeholder="Password"
                             />
-                        </div>
-                    </div>
+                        </span>
+                    </label>
 
-                    {/* Submit Button */}
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="group w-full flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-white bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 rounded-2xl shadow-lg shadow-cyan-500/10 hover:shadow-cyan-500/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+                        className="w-full flex items-center justify-center gap-2 py-3 px-4 text-sm font-medium text-white bg-[#00274d] hover:opacity-90 rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        {isLoading ? 'Signing in...' : 'Sign In'}
-                        <FiArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                        {isLoading ? 'Signing in…' : 'Sign in'}
+                        <FiArrowRight className="w-4 h-4" />
                     </button>
                 </form>
 
-                {/* VC Quick Login Panel */}
-                <div className="mt-6 pt-6 border-t border-gray-100 dark:border-gray-700/50 space-y-3">
-                    <p className="text-center text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
-                        Pitch Demo One-Click Access (VC Mode)
+                <div className="mt-6 pt-6 border-t border-[#d6e8f5] dark:border-gray-700 space-y-3">
+                    <p className="text-center text-xs text-[#7aa3be]">
+                        {CONFIG.DEMO_MODE ? 'Demo accounts' : 'Demo accounts, if they exist on this API'}
                     </p>
                     <div className="grid grid-cols-2 gap-3">
                         <button
                             type="button"
                             onClick={() => handleDemoLogin('user')}
                             disabled={isLoading}
-                            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white/50 dark:bg-gray-800/40 hover:bg-gray-50 dark:hover:bg-gray-700/50 text-xs font-semibold text-gray-600 dark:text-gray-300 transition-all active:scale-95"
+                            className="py-2.5 px-3 rounded-xl border border-[#d6e8f5] dark:border-gray-700 text-sm text-[#00274d] dark:text-gray-200 hover:bg-[#f5f8fc]"
                         >
-                            <FiUser className="w-3.5 h-3.5 text-cyan-500" />
-                            Demo User
+                            Demo user
                         </button>
                         <button
                             type="button"
                             onClick={() => handleDemoLogin('admin')}
                             disabled={isLoading}
-                            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white/50 dark:bg-gray-800/40 hover:bg-gray-50 dark:hover:bg-gray-700/50 text-xs font-semibold text-gray-600 dark:text-gray-300 transition-all active:scale-95"
+                            className="py-2.5 px-3 rounded-xl border border-[#d6e8f5] dark:border-gray-700 text-sm text-[#00274d] dark:text-gray-200 hover:bg-[#f5f8fc]"
                         >
-                            <FiShield className="w-3.5 h-3.5 text-indigo-500" />
-                            Demo Admin
+                            Demo admin
                         </button>
                     </div>
                 </div>
 
-                {/* Footer Switch page links */}
-                <p className="text-center text-xs text-gray-500 dark:text-gray-400">
-                    Don't have an account?{' '}
-                    <Link 
-                        to="/register" 
-                        className="font-bold text-cyan-600 hover:text-cyan-500 dark:text-cyan-400 transition-colors"
-                    >
-                        Register here
+                <p className="mt-6 text-center text-sm text-[#2e5a7a] dark:text-gray-400">
+                    Need an account?{' '}
+                    <Link to="/register" className="font-medium text-[#0090c4] hover:underline">
+                        Create one
                     </Link>
+                    {' '}or{' '}
+                    <Link to="/#waitlist" className="font-medium text-[#0090c4] hover:underline">
+                        join the waitlist
+                    </Link>
+                    .
                 </p>
-            </motion.div>
+            </div>
         </div>
     );
 };

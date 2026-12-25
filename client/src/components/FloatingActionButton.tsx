@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { IconType } from 'react-icons';
 
 interface FloatingActionButtonProps {
@@ -9,16 +8,14 @@ interface FloatingActionButtonProps {
 
 export const FloatingActionButton = ({ onClick, Icon, label }: FloatingActionButtonProps) => {
     return (
-        <motion.button
+        <button
             onClick={onClick}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="fixed bottom-8 right-8 flex items-center gap-2 px-6 py-3
-                bg-gradient-to-r from-cyan-500 to-blue-500 text-white rounded-full
-                shadow-lg hover:shadow-xl transition-shadow duration-300"
+            className="fixed bottom-24 sm:bottom-8 right-4 sm:right-8 z-30 flex items-center gap-2 px-4 sm:px-5 py-3
+                bg-[#00274d] text-white rounded-full shadow-lg"
+            aria-label={label}
         >
             <Icon className="w-5 h-5" />
-            <span className="font-medium">{label}</span>
-        </motion.button>
+            <span className="hidden sm:inline font-medium text-sm">{label}</span>
+        </button>
     );
-}; 
+};

@@ -1,10 +1,10 @@
 import express from 'express';
 import cors from 'cors';
-import mongoose from 'mongoose';
 import helmet from 'helmet';
 import mongoSanitize from 'express-mongo-sanitize';
 import hpp from 'hpp';
 import { CONFIG } from './config/config';
+import { connectDb } from './db';
 import authRoutes from './routes/auth.routes';
 import rewardRoutes from './routes/rewardRoutes';
 import categoryRoutes from './routes/category.routes';
@@ -23,7 +23,12 @@ app.use(helmet());
 app.use(mongoSanitize());
 app.use(hpp());
 
-const allowedOrigins = CONFIG.CORS_ORIGIN;
+const extraOrigins = (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+const vercelOrigin = process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : [];
+const allowedOrigins = [...CONFIG.CORS_ORIGIN, ...extraOrigins, ...vercelOrigin];
 
 // CORS middleware configuration
 const corsOptions = {
@@ -57,10 +62,27 @@ app.options('*', cors(corsOptions));
 
 app.use(express.json());
 
+app.use(async (req, res, next) => {
+    if (req.path === '/' || req.path === '/api/health') {
+        next();
+        return;
+    }
+
+    try {
+        await connectDb();
+        next();
+    } catch (error) {
+        console.error('Database connection error:', error);
+        res.status(503).json({
+            message: 'The API is not connected to a database. Set MONGODB_URI and try again.',
+        });
+    }
+});
+
 // Root route
 app.get('/', (req, res) => {
     res.json({
-        message: 'Welcome to reX API',
+        message: 'Welcome to the reXa API',
         status: 'active',
         version: CONFIG.API_VERSION,
         environment: CONFIG.NODE_ENV

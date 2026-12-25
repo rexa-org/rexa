@@ -65,7 +65,7 @@ export const ExchangeRequests = () => {
       setReceivedRequests(Array.isArray(data.received) ? data.received : []);
     } catch (err: any) {
       console.error('Failed to fetch requests:', err);
-      toast.error(err.response?.data?.message || 'Failed to load exchange requests');
+      toast.error(err.response?.data?.message || 'Could not load swap offers.');
     } finally {
       setLoading(false);
     }
@@ -75,7 +75,7 @@ export const ExchangeRequests = () => {
     try {
       setActioningId(requestId);
       await requestApi.respond(requestId, status);
-      toast.success(status === 'accepted' ? '🎉 Exchange request accepted!' : 'Exchange request rejected');
+      toast.success(status === 'accepted' ? 'Swap accepted.' : 'Swap declined.');
       await fetchRequests();
     } catch (err: any) {
       console.error('Failed to respond to request:', err);
@@ -119,7 +119,7 @@ export const ExchangeRequests = () => {
   const activeRequests = activeTab === 'received' ? receivedRequests : sentRequests;
 
   return (
-    <PageLayout title="Exchange Swaps">
+    <PageLayout title="Swaps">
       {/* Tabs */}
       <div className="flex gap-2 p-1.5 bg-gray-100 dark:bg-gray-800 rounded-2xl mb-8 max-w-md">
         <button

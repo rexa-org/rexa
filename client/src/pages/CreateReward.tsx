@@ -1,7 +1,7 @@
 // File: CreateReward.tsx
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { rewardApi } from '../services/api';
+import { categoryApi, rewardApi } from '../services/api';
 import { toast } from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -9,13 +9,13 @@ import {
   FiLoader, FiPlus, FiImage, FiCalendar, FiTag, FiCopy, 
   FiShoppingBag, FiUploadCloud, FiTrash2, FiFileText
 } from 'react-icons/fi';
+import { CONFIG } from '../config/config';
 
-const OCR_NOT_CONFIGURED = 'OCR service is not configured (set VITE_OCR_URL)';
+const OCR_NOT_CONFIGURED = 'Screenshot import is not available right now.';
 
 const getOcrUrl = (): string => {
-  const url = (import.meta.env.VITE_OCR_URL as string | undefined)?.trim();
-  if (!url) throw new Error(OCR_NOT_CONFIGURED);
-  return url.replace(/\/+$/, '');
+  if (!CONFIG.OCR_URL) throw new Error(OCR_NOT_CONFIGURED);
+  return CONFIG.OCR_URL;
 };
 
 // Types
@@ -68,6 +68,29 @@ const CreateReward = () => {
   const [parsedResults, setParsedResults] = useState<ParsedCoupon[]>([]);
   const [loading, setLoading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [categories, setCategories] = useState<Category[]>(categoriesList);
+  const [manual, setManual] = useState({
+    title: '',
+    description: '',
+    points: '',
+    code: '',
+    expiryDate: '',
+    category: categoriesList[1]._id,
+  });
+
+  useEffect(() => {
+    categoryApi.getAll()
+      .then((response) => {
+        const data = Array.isArray(response.data) ? response.data : [];
+        if (data.length) {
+          setCategories(data);
+          setManual((prev) => ({ ...prev, category: data[0]._id }));
+        }
+      })
+      .catch(() => {
+        // Keep the built-in category list if the API is unavailable.
+      });
+  }, []);
 
   const processFiles = async (files: File[]) => {
     const newItems: ParsedCoupon[] = files.map(file => ({
@@ -119,7 +142,7 @@ const CreateReward = () => {
                 item.id === itemId ? { ...item, status: 'failed' } : item
               )
             );
-            toast.error(err instanceof Error && err.message === OCR_NOT_CONFIGURED ? OCR_NOT_CONFIGURED : 'AI parsing error on coupon');
+            toast.error(err instanceof Error && err.message === OCR_NOT_CONFIGURED ? OCR_NOT_CONFIGURED : 'Could not read that screenshot.');
           }
         };
         reader.readAsDataURL(file);
@@ -165,7 +188,7 @@ const CreateReward = () => {
         prev.map((item, i) => i === index ? { ...item, status: 'creating' } : item)
       );
 
-      const categoryMatch = categoriesList.find(cat =>
+      const categoryMatch = categories.find(cat =>
         data.category?.toLowerCase().includes(cat.name.toLowerCase())
       );
 
@@ -175,20 +198,20 @@ const CreateReward = () => {
         points: data.points || 10,
         code: data['cupon-code'] || data.code || 'NOCODE',
         expiryDate: data.expiry_date ? new Date(data.expiry_date).toISOString() : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-        category: categoryMatch?._id || categoriesList[1]._id, // Default to Shopping
+        category: categoryMatch?._id || categories[0]?._id || categoriesList[1]._id,
         imageUrls: [data.image_url || data.image || 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=600&auto=format&fit=crop'],
         ocrText: data.ocr_text,
       };
 
       await rewardApi.create(payload);
-      toast.success(`"${payload.title}" created successfully!`);
+      toast.success(`"${payload.title}" published.`);
 
       setParsedResults(prev =>
         prev.map((item, i) => i === index ? { ...item, status: 'created' } : item)
       );
     } catch (error) {
       console.error('Error creating reward:', error);
-      toast.error('Failed to create reward');
+      toast.error('Could not publish this listing.');
       setParsedResults(prev =>
         prev.map((item, i) => i === index ? { ...item, status: 'parsed' } : item)
       );
@@ -238,7 +261,7 @@ const CreateReward = () => {
           setParsedResults(prev =>
             prev.map((item, i) => i === index ? { ...item, status: 'failed' } : item)
           );
-          toast.error(err instanceof Error && err.message === OCR_NOT_CONFIGURED ? OCR_NOT_CONFIGURED : 'Retry parsing failed');
+          toast.error(err instanceof Error && err.message === OCR_NOT_CONFIGURED ? OCR_NOT_CONFIGURED : 'Could not retry that screenshot.');
         }
       };
       reader.readAsDataURL(item.file);
@@ -271,7 +294,7 @@ const CreateReward = () => {
     }
     setLoading(false);
     navigate('/my-rewards');
-    toast.success('Batch processing completed!');
+    toast.success('Listings published.');
   };
 
   const copyCode = (code: string) => {
@@ -280,6 +303,32 @@ const CreateReward = () => {
   };
 
   const hasParsedCoupons = parsedResults.some(p => p.status === 'parsed');
+
+  const handleManualSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const points = Number(manual.points);
+    if (!manual.title.trim() || !manual.description.trim() || !manual.code.trim() || !Number.isFinite(points) || points <= 0) {
+      toast.error('Add a title, description, code, and point value.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await rewardApi.create({
+        title: manual.title.trim(),
+        description: manual.description.trim(),
+        points,
+        code: manual.code.trim(),
+        expiryDate: manual.expiryDate ? new Date(manual.expiryDate).toISOString() : undefined,
+        category: manual.category,
+      });
+      toast.success('Listing published.');
+      navigate('/my-rewards');
+    } catch {
+      toast.error('Could not publish this listing.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <motion.div 
@@ -290,11 +339,11 @@ const CreateReward = () => {
       {/* Premium Glass Header */}
       <header className="sticky top-0 z-20 backdrop-blur-md bg-white/75 dark:bg-slate-900/75 border-b border-slate-200/50 dark:border-slate-800/50 px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-sm">
         <div>
-          <h1 className="text-2xl font-black bg-gradient-to-r from-cyan-600 to-blue-600 dark:from-cyan-400 dark:to-blue-400 bg-clip-text text-transparent tracking-tight">
-            AI Coupon Manager
+          <h1 className="text-2xl font-semibold text-[#00274d] dark:text-white tracking-tight">
+            List a reward
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-xs font-semibold mt-0.5">
-            Instantly extract voucher details using intelligent OCR
+          <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+            Enter the details yourself. Screenshot import is available only when that service is connected.
           </p>
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
@@ -314,19 +363,58 @@ const CreateReward = () => {
             onChange={handleImageUpload}
             className="hidden"
           />
+          {CONFIG.OCR_URL && (
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="w-full sm:w-auto bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white px-5 py-2.5 rounded-2xl flex items-center justify-center gap-2 text-sm font-bold shadow-lg shadow-cyan-500/10 hover:shadow-cyan-500/20 active:scale-98 transition-all"
+            className="w-full sm:w-auto bg-[#00274d] text-white px-5 py-2.5 rounded-full flex items-center justify-center gap-2 text-sm font-medium"
           >
-            <FiPlus className="w-4 h-4 stroke-[3px]" />
-            Upload Coupons
+            <FiPlus className="w-4 h-4" />
+            Import screenshots
           </button>
+          )}
         </div>
       </header>
 
       {/* Main Container */}
       <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col justify-start">
-        {parsedResults.length === 0 ? (
+        <form onSubmit={handleManualSubmit} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 mb-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label className="text-sm md:col-span-2">
+            <span className="block mb-1 text-slate-600 dark:text-slate-300">Title</span>
+            <input value={manual.title} onChange={(e) => setManual({ ...manual, title: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950" placeholder="Amazon ₹500 gift voucher" />
+          </label>
+          <label className="text-sm md:col-span-2">
+            <span className="block mb-1 text-slate-600 dark:text-slate-300">Description</span>
+            <textarea value={manual.description} onChange={(e) => setManual({ ...manual, description: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 min-h-[88px]" placeholder="What the recipient gets, and any restrictions." />
+          </label>
+          <label className="text-sm">
+            <span className="block mb-1 text-slate-600 dark:text-slate-300">Points</span>
+            <input type="number" min="1" value={manual.points} onChange={(e) => setManual({ ...manual, points: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950" placeholder="250" />
+          </label>
+          <label className="text-sm">
+            <span className="block mb-1 text-slate-600 dark:text-slate-300">Code</span>
+            <input value={manual.code} onChange={(e) => setManual({ ...manual, code: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950" placeholder="VOUCHER-CODE" />
+          </label>
+          <label className="text-sm">
+            <span className="block mb-1 text-slate-600 dark:text-slate-300">Expiry</span>
+            <input type="date" value={manual.expiryDate} onChange={(e) => setManual({ ...manual, expiryDate: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950" />
+          </label>
+          <label className="text-sm">
+            <span className="block mb-1 text-slate-600 dark:text-slate-300">Category</span>
+            <select value={manual.category} onChange={(e) => setManual({ ...manual, category: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950">
+              {categories.map((cat) => (
+                <option key={cat._id} value={cat._id}>{cat.name}</option>
+              ))}
+            </select>
+          </label>
+          <div className="md:col-span-2">
+            <button type="submit" disabled={loading} className="px-5 py-2.5 rounded-full bg-[#00274d] text-white text-sm font-medium disabled:opacity-50">
+              {loading ? 'Publishing…' : 'Publish listing'}
+            </button>
+          </div>
+        </form>
+        {!CONFIG.OCR_URL && parsedResults.length === 0 ? (
+          <p className="text-sm text-slate-500 mb-8">You can list a reward with the form above. Screenshot import is unavailable on this deployment.</p>
+        ) : parsedResults.length === 0 ? (
           /* Sleek Dropzone Upload target */
           <div className="flex-1 flex flex-col items-center justify-center min-h-[50vh] py-10">
             <div
@@ -609,7 +697,7 @@ const CouponCard = ({
                     <button
                       onClick={() => onRetry(index)}
                       className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-lg transition"
-                      title="Retry OCR"
+                      title="Retry screenshot import"
                     >
                       <FiRefreshCw className="w-3.5 h-3.5" />
                     </button>
@@ -727,7 +815,7 @@ const CouponCard = ({
               className="w-full bg-rose-500/10 text-rose-600 dark:text-rose-400 py-3 rounded-xl text-xs font-bold hover:bg-rose-500/15 border border-rose-500/25 transition flex items-center justify-center gap-1.5"
             >
               <FiRefreshCw className="w-4 h-4" />
-              OCR Parsing Failed - Retry
+              Screenshot import failed. Retry
             </button>
           )}
         </div>

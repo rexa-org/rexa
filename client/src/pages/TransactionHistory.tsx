@@ -38,7 +38,7 @@ export const TransactionHistory = () => {
                 setTransactions(response.data || []);
             } catch (err) {
                 console.error('Failed to fetch transactions:', err);
-                setError('Failed to load transactions');
+                setError('Could not load your transactions.');
             } finally {
                 setIsLoading(false);
             }
@@ -48,7 +48,14 @@ export const TransactionHistory = () => {
     }, []);
 
     if (isLoading) return <LoadingSpinner />;
-    if (error) return <div className="text-red-500 text-center py-4">{error}</div>;
+    if (error) return (
+        <div className="text-center py-16 px-4">
+            <p className="text-[#00274d] dark:text-white font-medium">{error}</p>
+            <button onClick={() => window.location.reload()} className="mt-4 px-5 py-2.5 rounded-full bg-[#00274d] text-white text-sm">
+                Try again
+            </button>
+        </div>
+    );
 
     // Pagination calculations
     const indexOfLastItem = currentPage * itemsPerPage;

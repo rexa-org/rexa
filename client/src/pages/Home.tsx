@@ -8,6 +8,7 @@ import { EmptyState } from '../components/EmptyState';
 import { toast } from 'react-hot-toast';
 import { FloatingActionButton } from '../components/FloatingActionButton';
 import { useAuth } from '../context/AuthContext';
+import { formatExpiry } from '../utils/format';
 
 interface Reward {
   _id: string;
@@ -32,6 +33,7 @@ export const Home = () => {
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   
   // Search & Filter State
   const [search, setSearch] = useState('');
@@ -64,6 +66,7 @@ export const Home = () => {
 
   const fetchRewards = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const params: any = {};
       if (search.trim()) params.search = search.trim();
@@ -79,7 +82,8 @@ export const Home = () => {
         
       // Filter out rewards owned by current user for the marketplace search results
       const filtered = data.filter((r: Reward) => {
-        const notOwner = r.owner._id !== user?._id;
+        const ownerId = r.owner && typeof r.owner === 'object' ? r.owner._id : undefined;
+        const notOwner = ownerId !== user?._id;
         const available = r.status === 'available';
         const notExpired = !r.expiryDate || new Date(r.expiryDate) > new Date();
         const active = r.isActive !== false;
@@ -88,7 +92,8 @@ export const Home = () => {
       setRewards(filtered);
     } catch (err) {
       console.error('Error fetching rewards:', err);
-      toast.error('Failed to load rewards');
+      toast.error('Could not load listings. Try again.');
+      setLoadError('Listings could not be loaded. Check your connection and try again.');
       setRewards([]);
     } finally {
       setLoading(false);
@@ -108,7 +113,7 @@ export const Home = () => {
   }, [search, selectedCategory, minPoints, maxPoints, sortBy, user?._id]);
 
   return (
-    <PageLayout title="Reward Exchange Marketplace">
+    <PageLayout title="Marketplace">
       
       {/* Search and Filters panel */}
       <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-3xl p-6 shadow-xl border border-gray-100 dark:border-gray-700/50 mb-8 transition-all duration-300">
@@ -118,7 +123,7 @@ export const Home = () => {
             <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
             <input
               type="text"
-              placeholder="Search premium vouchers, coupons, gift cards..."
+              placeholder="Search listings"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-12 pr-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl text-gray-800 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
@@ -146,8 +151,8 @@ export const Home = () => {
               className="flex-1 md:w-48 px-4 py-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 rounded-2xl font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all"
             >
               <option value="recent">Newest Listings</option>
-              <option value="points_asc">Points: Low to High</option>
-              <option value="points_desc">Points: High to Low</option>
+              <option value="points_asc">Points: low to high</option>
+              <option value="points_desc">Points: high to low</option>
             </select>
           </div>
         </div>
@@ -174,7 +179,7 @@ export const Home = () => {
 
             {/* Min Points Filter */}
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-semibold text-gray-500 dark:text-gray-400">Min reX Points</label>
+              <label className="text-sm font-semibold text-gray-500 dark:text-gray-400">Minimum points</label>
               <input
                 type="number"
                 placeholder="0"
@@ -186,7 +191,7 @@ export const Home = () => {
 
             {/* Max Points Filter */}
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-semibold text-gray-500 dark:text-gray-400">Max reX Points</label>
+              <label className="text-sm font-semibold text-gray-500 dark:text-gray-400">Maximum points</label>
               <input
                 type="number"
                 placeholder="e.g. 5000"
@@ -200,12 +205,35 @@ export const Home = () => {
       </div>
 
       {/* Rewards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pb-16 sm:pb-0">
         {loading ? (
           Array(6).fill(null).map((_, i) => <SkeletonLoader key={i} />)
+        ) : loadError ? (
+          <div className="col-span-full flex justify-center items-center min-h-[40vh]">
+            <div className="text-center max-w-md">
+              <h3 className="text-lg font-semibold text-[#00274d] dark:text-white">Listings unavailable</h3>
+              <p className="mt-2 text-sm text-[#2e5a7a]">{loadError}</p>
+              <button
+                onClick={() => fetchRewards()}
+                className="mt-5 px-5 py-2.5 rounded-full bg-[#00274d] text-white text-sm"
+              >
+                Try again
+              </button>
+            </div>
+          </div>
         ) : rewards.length === 0 ? (
           <div className="col-span-full flex justify-center items-center min-h-[40vh]">
-            <EmptyState />
+            <EmptyState
+              title={search || selectedCategory || minPoints || maxPoints ? 'No listings match these filters' : 'No listings yet'}
+              description={search || selectedCategory || minPoints || maxPoints ? 'Clear the filters or try a different search.' : undefined}
+              actionLabel={search || selectedCategory || minPoints || maxPoints ? 'Clear filters' : undefined}
+              onAction={search || selectedCategory || minPoints || maxPoints ? () => {
+                setSearch('');
+                setSelectedCategory('');
+                setMinPoints('');
+                setMaxPoints('');
+              } : undefined}
+            />
           </div>
         ) : (
           rewards.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(reward => (
@@ -218,7 +246,10 @@ export const Home = () => {
               <div className="relative h-[180px] overflow-hidden bg-gray-100 dark:bg-gray-900 flex-shrink-0">
                 <img
                   src={reward.image_url || 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=600&auto=format&fit=crop'}
-                  alt={reward.title}
+                  alt=""
+                  onError={(e) => {
+                    e.currentTarget.src = 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=600&auto=format&fit=crop';
+                  }}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/30" />
@@ -232,7 +263,7 @@ export const Home = () => {
 
                 {/* Points Tag */}
                 <span className="absolute bottom-4 right-4 bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-sm font-bold px-4 py-1.5 rounded-2xl shadow-md">
-                  {reward.points} Points
+                  {reward.points} pts
                 </span>
               </div>
 
@@ -247,8 +278,7 @@ export const Home = () => {
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-gray-100 dark:border-gray-700/50 flex justify-between items-center text-xs">
-                  {/* Owner */}
+                <div className="pt-4 pr-12 sm:pr-0 border-t border-gray-100 dark:border-gray-700/50 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 text-xs">
                   <div className="flex flex-col">
                     <span className="text-gray-400">Listed by</span>
                     <span className="font-semibold text-gray-700 dark:text-gray-300">
@@ -256,12 +286,11 @@ export const Home = () => {
                     </span>
                   </div>
 
-                  {/* Expiry */}
                   {reward.expiryDate && (
-                    <div className="flex flex-col text-right">
+                    <div className="flex flex-col sm:text-right">
                       <span className="text-gray-400">Expires</span>
                       <span className="font-medium text-red-500 dark:text-red-400">
-                        {new Date(reward.expiryDate).toLocaleDateString()}
+                        {formatExpiry(reward.expiryDate)}
                       </span>
                     </div>
                   )}
@@ -280,7 +309,7 @@ export const Home = () => {
             <span className="font-semibold text-gray-800 dark:text-white">
               {Math.min(currentPage * itemsPerPage, rewards.length)}
             </span>{' '}
-            of <span className="font-semibold text-gray-800 dark:text-white">{rewards.length}</span> premium vouchers
+            of <span className="font-semibold text-gray-800 dark:text-white">{rewards.length}</span> listings
           </div>
 
           <div className="flex items-center space-x-1.5">
@@ -330,7 +359,7 @@ export const Home = () => {
         <FloatingActionButton
           onClick={() => navigate('/rewards/create')}
           Icon={FiPlusCircle}
-          label="Create Reward"
+          label="List a reward"
         />
       )}
     </PageLayout>

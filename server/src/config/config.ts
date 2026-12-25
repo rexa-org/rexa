@@ -14,7 +14,7 @@ export const CONFIG = {
     MONGODB_URI: process.env.MONGODB_URI,
     
     // Security
-    JWT_SECRET: process.env.JWT_SECRET,
+    JWT_SECRET: process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? undefined : 'dev-only-jwt-secret'),
     JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
     
     // CORS — single source of truth for allowed frontend origins

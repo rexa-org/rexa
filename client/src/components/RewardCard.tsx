@@ -41,7 +41,7 @@ export const RewardCard = ({ reward, onUpdate }: RewardCardProps) => {
 
     const handleRedeem = () => {
         if (!isAuthenticated) {
-            toast.error('Please login to redeem rewards');
+            toast.error('Sign in to redeem a reward.');
             navigate('/signin', { state: { from: location.pathname } });
             return;
         }
