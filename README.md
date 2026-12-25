@@ -24,9 +24,9 @@ These Ready previews belong to this pull request. Both projects use Vercel Authe
 | Service | URL |
 | --- | --- |
 | Client preview | https://rex-git-cursor-vercel-web-apk-df24-sreecharan-desus-projects.vercel.app |
-| Client deployment preview | https://rex-dkuawq8mk-sreecharan-desus-projects.vercel.app |
+| Client deployment preview | https://rex-34ls4pqsr-sreecharan-desus-projects.vercel.app |
 | API preview | https://rex-api-git-cursor-vercel-web-f6ee96-sreecharan-desus-projects.vercel.app |
-| API deployment preview | https://rex-ifjp6op4p-sreecharan-desus-projects.vercel.app |
+| API deployment preview | https://rex-muwldetat-sreecharan-desus-projects.vercel.app |
 
 The branch hosts follow the latest Ready preview on `cursor/vercel-web-apk-df24`. The hashed hosts are the Ready deployments verified for this pull request. Production stays public at the hosts in the Live table. The live API already uses MongoDB.
 
