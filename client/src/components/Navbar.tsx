@@ -73,8 +73,9 @@ export const Navbar = () => {
                 type="button"
                 className="block w-full text-center py-2.5 text-sm text-red-600"
                 onClick={() => {
-                  logout();
                   setMenuOpen(false);
+                  logout();
+                  window.location.assign('/marketplace');
                 }}
               >
                 Sign out

@@ -221,7 +221,7 @@ export const Profile = () => {
                                         <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Redeemed</span>
                                         <FiPlusCircle className="text-indigo-500" />
                                     </div>
-                                    <p className="text-2xl font-black text-slate-800 dark:text-white">{profile.redeemedRewards} rewards</p>
+                                    <p className="text-2xl font-black text-slate-800 dark:text-white">{profile.redeemedRewards} {profile.redeemedRewards === 1 ? 'reward' : 'rewards'}</p>
                                 </div>
 
                                 <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-2xl border border-slate-100/50 dark:border-slate-750">
@@ -244,7 +244,7 @@ export const Profile = () => {
                             {/* Trust Rating Gauge card */}
                             <div className="bg-slate-50/50 dark:bg-slate-900/10 p-6 rounded-3xl border border-slate-150/40 dark:border-slate-750">
                                 <h3 className="font-extrabold text-sm text-gray-800 dark:text-white flex items-center gap-1.5 mb-2">
-                                    <FiShield className="text-cyan-500" /> Trust Verification System
+                                    <FiShield className="text-cyan-500" /> Trust rating
                                 </h3>
                                 <p className="text-xs text-gray-400 mb-4 leading-relaxed">
                                     Your trust rating represents peer exchange rating feedback and account behavior. Keeping a score above 90% qualifies you for zero-cooldown transfers.
@@ -252,7 +252,7 @@ export const Profile = () => {
                                 
                                 <div className="space-y-2">
                                     <div className="flex justify-between text-xs text-slate-500 font-semibold">
-                                        <span>Peer Swapper Integrity</span>
+                                        <span>Peer rating</span>
                                         <span className="font-bold text-cyan-600 dark:text-cyan-400">{trustScore}%</span>
                                     </div>
                                     <div className="w-full bg-slate-200 dark:bg-slate-750 h-3 rounded-full overflow-hidden">

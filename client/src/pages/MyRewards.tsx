@@ -62,7 +62,7 @@ export const MyRewards = () => {
 
   if (loading) {
     return (
-      <PageLayout title="My Rewards">
+      <PageLayout title="My listings">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array(3).fill(null).map((_, i) => (
             <SkeletonLoader key={i} />
@@ -74,7 +74,7 @@ export const MyRewards = () => {
 
   if (rewards.length === 0) {
     return (
-      <PageLayout title="My Rewards">
+      <PageLayout title="My listings">
         <div className="col-span-full flex justify-center items-center min-h-[50vh]">
           <EmptyState
             title="You have not listed a reward yet"
@@ -91,7 +91,7 @@ export const MyRewards = () => {
   }
 
   return (
-    <PageLayout title="My Rewards">
+    <PageLayout title="My listings">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {rewards.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((reward) => (
           <div key={reward._id} className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg overflow-hidden border border-gray-200 dark:border-gray-700 flex flex-col justify-between">
@@ -113,7 +113,7 @@ export const MyRewards = () => {
 
                 <div className="flex items-center gap-2 text-sm">
                   <FiShoppingBag className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-                  <span className="font-medium text-gray-800 dark:text-white">{reward.points} Points</span>
+                  <span className="font-medium text-gray-800 dark:text-white">{reward.points} pts</span>
                 </div>
 
                 <div className="flex items-center gap-2 text-sm">
@@ -151,7 +151,7 @@ export const MyRewards = () => {
             <span className="font-semibold text-gray-800 dark:text-white">
               {Math.min(currentPage * itemsPerPage, rewards.length)}
             </span>{' '}
-            of <span className="font-semibold text-gray-800 dark:text-white">{rewards.length}</span> rewards
+            of <span className="font-semibold text-gray-800 dark:text-white">{rewards.length}</span> listings
           </div>
 
           <div className="flex items-center space-x-1.5">

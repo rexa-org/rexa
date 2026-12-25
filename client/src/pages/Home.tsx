@@ -123,7 +123,7 @@ export const Home = () => {
             <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
             <input
               type="text"
-              placeholder="Search vouchers, coupons, and gift cards"
+              placeholder="Search listings"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-12 pr-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl text-gray-800 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
@@ -151,8 +151,8 @@ export const Home = () => {
               className="flex-1 md:w-48 px-4 py-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 rounded-2xl font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all"
             >
               <option value="recent">Newest Listings</option>
-              <option value="points_asc">Points: Low to High</option>
-              <option value="points_desc">Points: High to Low</option>
+              <option value="points_asc">Points: low to high</option>
+              <option value="points_desc">Points: high to low</option>
             </select>
           </div>
         </div>
@@ -179,7 +179,7 @@ export const Home = () => {
 
             {/* Min Points Filter */}
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-semibold text-gray-500 dark:text-gray-400">Min reX Points</label>
+              <label className="text-sm font-semibold text-gray-500 dark:text-gray-400">Minimum points</label>
               <input
                 type="number"
                 placeholder="0"
@@ -191,7 +191,7 @@ export const Home = () => {
 
             {/* Max Points Filter */}
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-semibold text-gray-500 dark:text-gray-400">Max reX Points</label>
+              <label className="text-sm font-semibold text-gray-500 dark:text-gray-400">Maximum points</label>
               <input
                 type="number"
                 placeholder="e.g. 5000"
@@ -205,7 +205,7 @@ export const Home = () => {
       </div>
 
       {/* Rewards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pb-16 sm:pb-0">
         {loading ? (
           Array(6).fill(null).map((_, i) => <SkeletonLoader key={i} />)
         ) : loadError ? (
@@ -309,7 +309,7 @@ export const Home = () => {
             <span className="font-semibold text-gray-800 dark:text-white">
               {Math.min(currentPage * itemsPerPage, rewards.length)}
             </span>{' '}
-            of <span className="font-semibold text-gray-800 dark:text-white">{rewards.length}</span> premium vouchers
+            of <span className="font-semibold text-gray-800 dark:text-white">{rewards.length}</span> listings
           </div>
 
           <div className="flex items-center space-x-1.5">

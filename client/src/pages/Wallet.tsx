@@ -128,8 +128,8 @@ export const Wallet = () => {
           <div className="flex justify-between items-start z-10">
             <div>
               <p className="text-[10px] uppercase font-bold tracking-widest text-cyan-400">Wallet</p>
-              <h4 className="text-xl font-extrabold tracking-tight mt-1 bg-gradient-to-r from-white to-slate-350 bg-clip-text text-transparent">
-                  reXa Points
+              <h4 className="text-xl font-extrabold tracking-tight mt-1 text-white">
+                  reXa points
               </h4>
             </div>
             <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center backdrop-blur-sm">
@@ -269,7 +269,7 @@ export const Wallet = () => {
             ) : checkinSuccess ? (
               <span className="flex items-center justify-center gap-1"><FiCheck /> Claimed!</span>
             ) : checkInReady ? (
-              'Claim 50 Points'
+              'Claim 50 pts'
             ) : (
               'Claimed ✓'
             )}
@@ -301,13 +301,13 @@ export const Wallet = () => {
             <p className="text-xs text-gray-450 mt-1">Transfer, list, or check in to log point transactions.</p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-50 dark:divide-gray-700/40">
+          <div className="divide-y divide-gray-50 dark:divide-gray-700/40 pb-2">
             {transactions.slice(0, 5).map((tx) => {
               const credit = isCredit(tx);
               return (
                 <div
                   key={tx._id}
-                  className="flex items-center gap-4 px-6 py-4.5 hover:bg-gray-50/60 dark:hover:bg-gray-700/20 transition-colors"
+                  className="flex items-center gap-4 px-6 py-5 hover:bg-gray-50/60 dark:hover:bg-gray-700/20 transition-colors"
                 >
                   {/* Type Icon */}
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border ${getTypeBadgeColor(tx.type)} border-transparent`}>

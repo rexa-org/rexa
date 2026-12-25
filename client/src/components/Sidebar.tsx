@@ -51,7 +51,10 @@ export const Sidebar = () => {
             >
                 {links}
                 <button
-                    onClick={logout}
+                    onClick={() => {
+                        logout();
+                        window.location.assign('/marketplace');
+                    }}
                     className="p-3 rounded-xl mt-auto text-gray-500 hover:text-red-500"
                     title="Sign out"
                     aria-label="Sign out"
