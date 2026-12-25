@@ -17,6 +17,19 @@ These hosts belong to this repository. GitHub records production deploys as `Pro
 
 The two Vercel web hosts redirect to https://rexa.sreecharandesu.in. The live API currently returns an empty marketplace. Screenshot import needs a separately hosted OCR service.
 
+## Pull request previews
+
+These Ready previews belong to this pull request. Both projects use Vercel Authentication on production deployment URLs and on every preview, so an unsigned visit is sent to Vercel SSO.
+
+| Service | URL |
+| --- | --- |
+| Client preview | https://rex-6wigjhsg7-sreecharan-desus-projects.vercel.app |
+| Client branch preview | https://rex-git-cursor-vercel-web-apk-df24-sreecharan-desus-projects.vercel.app |
+| API preview | https://rex-y755m4x53-sreecharan-desus-projects.vercel.app |
+| API branch preview | https://rex-api-git-cursor-vercel-web-f6ee96-sreecharan-desus-projects.vercel.app |
+
+The hashed hosts are the Ready deployments for commit `567ee33`. The branch hosts follow the latest Ready preview on `cursor/vercel-web-apk-df24`. Production stays public at the hosts in the Live table. The live API already uses MongoDB.
+
 ## Run
 
 Copy the `.env.example` files first.

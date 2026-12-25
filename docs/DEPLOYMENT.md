@@ -12,7 +12,20 @@ reXa has four deployable pieces. Only the web client is a natural fit for Vercel
 | API | https://rex-api-two.vercel.app |
 | OCR | No public deployment found |
 
-GitHub production environments for this repo are `Production – rex` (client) and `Production – rex-api` (API). The Vercel web aliases redirect to the custom domain. The live client is built with `VITE_API_URL=https://rex-api-two.vercel.app/api`.
+GitHub production environments for this repo are `Production – rex` (client) and `Production – rex-api` (API). The Vercel web aliases redirect to the custom domain. The live client is built with `VITE_API_URL=https://rex-api-two.vercel.app/api`. The live API already uses MongoDB.
+
+## Pull request previews
+
+Ready previews for this pull request:
+
+| Service | URL |
+| --- | --- |
+| Client preview | https://rex-6wigjhsg7-sreecharan-desus-projects.vercel.app |
+| Client branch preview | https://rex-git-cursor-vercel-web-apk-df24-sreecharan-desus-projects.vercel.app |
+| API preview | https://rex-y755m4x53-sreecharan-desus-projects.vercel.app |
+| API branch preview | https://rex-api-git-cursor-vercel-web-f6ee96-sreecharan-desus-projects.vercel.app |
+
+Both `rex` and `rex-api` have Vercel Authentication enabled for production deployment URLs and all previews. Unsigned requests to these preview hosts redirect to Vercel SSO. Production custom domains and the production API alias stay public.
 
 ## Web client on Vercel
 
