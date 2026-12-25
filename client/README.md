@@ -4,7 +4,7 @@ Vite, React, and TypeScript app for the reXa marketplace.
 
 Live: [https://rexa.sreecharandesu.in](https://rexa.sreecharandesu.in). Vercel aliases: [https://rex-beige.vercel.app](https://rex-beige.vercel.app) and [https://srees-rex.vercel.app](https://srees-rex.vercel.app).
 
-This pull request preview: [https://rex-pv0ykwwzy-sreecharan-desus-projects.vercel.app](https://rex-pv0ykwwzy-sreecharan-desus-projects.vercel.app). Branch preview: [https://rex-git-cursor-vercel-web-apk-df24-sreecharan-desus-projects.vercel.app](https://rex-git-cursor-vercel-web-apk-df24-sreecharan-desus-projects.vercel.app). Both require Vercel Authentication.
+This pull request preview: [https://rex-git-cursor-vercel-web-apk-df24-sreecharan-desus-projects.vercel.app](https://rex-git-cursor-vercel-web-apk-df24-sreecharan-desus-projects.vercel.app). Deployment preview: [https://rex-dkuawq8mk-sreecharan-desus-projects.vercel.app](https://rex-dkuawq8mk-sreecharan-desus-projects.vercel.app). Both require Vercel Authentication.
 
 ## Run
 
