@@ -20,9 +20,9 @@ Ready previews for this pull request:
 
 | Service | URL |
 | --- | --- |
-| Client preview | https://rex-6wigjhsg7-sreecharan-desus-projects.vercel.app |
+| Client preview | https://rex-pv0ykwwzy-sreecharan-desus-projects.vercel.app |
 | Client branch preview | https://rex-git-cursor-vercel-web-apk-df24-sreecharan-desus-projects.vercel.app |
-| API preview | https://rex-y755m4x53-sreecharan-desus-projects.vercel.app |
+| API preview | https://rex-i1d7lmehj-sreecharan-desus-projects.vercel.app |
 | API branch preview | https://rex-api-git-cursor-vercel-web-f6ee96-sreecharan-desus-projects.vercel.app |
 
 Both `rex` and `rex-api` have Vercel Authentication enabled for production deployment URLs and all previews. Unsigned requests to these preview hosts redirect to Vercel SSO. Production custom domains and the production API alias stay public.
