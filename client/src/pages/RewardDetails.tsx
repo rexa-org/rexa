@@ -52,7 +52,7 @@ export const RewardDetails = () => {
       setReward(response.data);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to load reward');
-      toast.error('Failed to load reward');
+      toast.error('Could not load this listing.');
     } finally {
       setLoading(false);
     }
@@ -107,7 +107,7 @@ export const RewardDetails = () => {
     e.preventDefault();
     if (!reward) return;
     if (!selectedRewardId && !offeredPoints) {
-      toast.error('Please select a reward or offer points compensation for the swap.');
+      toast.error('Offer one of your listings, points, or both.');
       return;
     }
 
@@ -120,7 +120,7 @@ export const RewardDetails = () => {
       };
 
       await requestApi.create(reward._id, data);
-      toast.success('Your swap offer has been proposed! 🚀');
+      toast.success('Your swap offer was sent.');
       setIsSwapModalOpen(false);
       navigate('/exchange-requests');
     } catch (err: any) {
@@ -141,7 +141,7 @@ export const RewardDetails = () => {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center p-4">
         <FiAlertCircle className="w-12 h-12 text-red-500 mb-3 animate-pulse" />
-        <h3 className="text-lg font-black text-slate-800 dark:text-white">Listing Error</h3>
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-white">Listing unavailable</h3>
         <p className="text-sm text-slate-500 mt-1 max-w-sm text-center">{error}</p>
         <button onClick={() => navigate('/marketplace')} className="mt-4 px-4 py-2 bg-slate-200 dark:bg-slate-800 text-xs font-bold rounded-xl transition">
           Back to Marketplace

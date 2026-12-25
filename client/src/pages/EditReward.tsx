@@ -92,7 +92,7 @@ export const EditReward = () => {
                 category: form.category || undefined
             });
 
-            toast.success('Reward updated successfully!');
+            toast.success('Listing updated.');
             navigate('/my-rewards');
         } catch (err: any) {
             const errorMessage = err.response?.data?.message || 'Failed to update reward';

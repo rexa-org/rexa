@@ -58,7 +58,7 @@ export const Wallet = () => {
     const remaining = cooldown - (Date.now() - lastCheckIn);
     if (remaining <= 0) return null;
     const hours = Math.floor(remaining / (60 * 60 * 1000));
-    const minutes = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 105)); // approximate minutes
+    const minutes = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 1000));
     return `${hours}h ${minutes}m`;
   };
 
@@ -67,7 +67,7 @@ export const Wallet = () => {
       setCheckingIn(true);
       await authApi.checkin();
       setCheckinSuccess(true);
-      toast.success('🎉 Claimed 50 daily reX Points!');
+      toast.success('50 points added to your wallet.');
       await fetchProfile();
       await fetchTransactions();
       setTimeout(() => setCheckinSuccess(false), 3000);
@@ -127,7 +127,7 @@ export const Wallet = () => {
           
           <div className="flex justify-between items-start z-10">
             <div>
-              <p className="text-[10px] uppercase font-bold tracking-widest text-cyan-400">Digital Ledger Card</p>
+              <p className="text-[10px] uppercase font-bold tracking-widest text-cyan-400">Wallet</p>
               <h4 className="text-xl font-extrabold tracking-tight mt-1 bg-gradient-to-r from-white to-slate-350 bg-clip-text text-transparent">
                   reXa Points
               </h4>
@@ -149,7 +149,7 @@ export const Wallet = () => {
                 {user?.name.toUpperCase()}
             </span>
             <span className="text-[10px] font-bold text-slate-400">
-                ACTIVE SWAPPER
+                MEMBER
             </span>
           </div>
         </motion.div>
@@ -245,7 +245,7 @@ export const Wallet = () => {
               <h3 className="font-bold text-lg text-gray-800 dark:text-white">Daily Check-In</h3>
               {checkInReady ? (
                 <p className="text-sm text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1">
-                  <FiZap className="w-4 h-4 fill-current animate-pulse" /> +50 points waiting for you!
+                  <FiZap className="w-4 h-4" /> 50 points available today
                 </p>
               ) : (
                 <p className="text-sm text-gray-400 flex items-center gap-1">
@@ -318,7 +318,7 @@ export const Wallet = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-gray-800 dark:text-white capitalize">
-                        {tx.type.replace('_', ' ')}
+                        {tx.type === 'signup_bonus' ? 'Welcome bonus' : tx.type === 'checkin' ? 'Daily check-in' : tx.type === 'admin_adjustment' ? 'Admin adjustment' : tx.type}
                       </span>
                       {tx.reward && (
                         <span className="text-xs text-gray-400 truncate max-w-[140px] font-medium bg-gray-50 dark:bg-gray-700 px-2 py-0.5 rounded">

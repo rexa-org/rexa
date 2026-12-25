@@ -24,16 +24,19 @@ export class ErrorBoundary extends Component<Props, State> {
     public render() {
         if (this.state.hasError) {
             return (
-                <div className="min-h-screen flex items-center justify-center">
-                    <div className="text-center">
-                        <h1 className="text-2xl font-bold text-red-600 mb-4">
-                            Oops! Something went wrong
+                <div className="min-h-screen bg-[#f5f8fc] flex items-center justify-center px-4">
+                    <div className="max-w-md text-center bg-white border border-[#d6e8f5] rounded-2xl p-8">
+                        <h1 className="text-2xl font-semibold text-[#00274d] mb-3">
+                            This page could not be loaded
                         </h1>
+                        <p className="text-sm text-[#2e5a7a] mb-6">
+                            Refresh the page and try again. If the problem continues, return to the marketplace.
+                        </p>
                         <button
-                            onClick={() => window.location.reload()}
-                            className="px-4 py-2 bg-cyan-500 text-white rounded-lg"
+                            onClick={() => window.location.assign('/')}
+                            className="px-5 py-2.5 bg-[#00274d] text-white rounded-full text-sm font-medium"
                         >
-                            Refresh Page
+                            Back to home
                         </button>
                     </div>
                 </div>
@@ -42,4 +45,4 @@ export class ErrorBoundary extends Component<Props, State> {
 
         return this.props.children;
     }
-} 
+}

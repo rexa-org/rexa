@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import { Home } from '../pages/Home';
 import { Landing } from '../pages/Landing';
 import { SignIn } from '../pages/SignIn';
@@ -8,17 +8,15 @@ import  CreateReward  from '../pages/CreateReward';
 import { RewardDetails } from '../pages/RewardDetails';
 import { MyRewards } from '../pages/MyRewards';
 import { EditReward } from '../pages/EditReward';
-import { useAuth } from '../context/AuthContext';
 import Documentation from '../pages/Documentation';
 import { TransactionHistory } from '../pages/TransactionHistory';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { Wallet } from '../pages/Wallet';
 import { ExchangeRequests } from '../pages/ExchangeRequests';
 import { AdminDashboard } from '../pages/AdminDashboard';
+import { NotFound } from '../pages/NotFound';
 
 export const AppRoutes = () => {
-    const { isAuthenticated } = useAuth();
-
     return (
         <Routes>
             {/* Public Routes */}
@@ -101,8 +99,7 @@ export const AppRoutes = () => {
                 } 
             />
             
-            {/* 404 Route */}
-            <Route path="*" element={<Navigate to="/" />} />
+            <Route path="*" element={<NotFound />} />
         </Routes>
     );
 }; 

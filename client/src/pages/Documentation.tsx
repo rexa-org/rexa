@@ -24,14 +24,14 @@ export const Documentation = () => {
         <div className="space-y-4">
           <h3 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Introduction to reXa</h3>
           <p className="text-sm text-slate-600 dark:text-slate-355 leading-relaxed">
-            reXa is a next-generation decentralized voucher swapping ledger and point management system. The platform allows users to digitize standard coupon sheets, securely swap vouchers utilizing point compensation offsets, and build reputation ratings via check-in interactions.
+            reXa is a marketplace for unused coupons, vouchers, and memberships. People list a reward they will not use, then trade it, sell it for points, or redeem it.
           </p>
           <div className="p-4 bg-cyan-500/5 border border-cyan-500/10 rounded-2xl">
             <h4 className="font-extrabold text-sm text-cyan-600 dark:text-cyan-400 flex items-center gap-2 mb-1.5">
               <FiShield /> Trust-Assured Trading
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Every action on reXa is tracked through cryptographic state transitions, preventing duplicate code redemptions and ensuring high transaction integrity through automated trust score assessments.
+              Codes stay hidden until a listing is redeemed or a swap is accepted. Trust scores reflect completed activity on the platform.
             </p>
           </div>
         </div>
@@ -201,12 +201,12 @@ export const Documentation = () => {
               Explore backend architecture templates and database seed blueprints.
             </p>
             <a 
-              href="https://github.com/sreecharan-desu/reX" 
+              href="https://github.com/rexa-org/rexa" 
               target="_blank" 
               rel="noopener noreferrer" 
               className="flex items-center justify-between bg-slate-900 p-2.5 rounded-xl border border-slate-800 text-[11px] font-bold text-cyan-400 hover:text-cyan-300 transition group"
             >
-              <span>sreecharan-desu/reX</span>
+              <span>rexa-org/rexa</span>
               <FiExternalLink className="w-3.5 h-3.5 group-hover:scale-110 transition" />
             </a>
           </div>

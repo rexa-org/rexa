@@ -7,6 +7,7 @@ import { SkeletonLoader } from '../components/SkeletonLoader';
 import { EmptyState } from '../components/EmptyState';
 import { toast } from 'react-hot-toast';
 import { FloatingActionButton } from '../components/FloatingActionButton';
+import { formatExpiry } from '../utils/format';
 
 interface Reward {
   _id: string;
@@ -37,7 +38,7 @@ export const MyRewards = () => {
       setRewards(rewardsData);
     } catch (err) {
       console.error('Error fetching rewards:', err);
-      toast.error('Failed to load your rewards');
+      toast.error('Could not load your listings.');
       setRewards([]);
     } finally {
       setLoading(false);
@@ -47,11 +48,11 @@ export const MyRewards = () => {
   const handleDelete = async (rewardId: string) => {
     try {
       await rewardApi.delete(rewardId);
-      toast.success('Reward deleted successfully');
+      toast.success('Listing deleted.');
       fetchMyRewards();
     } catch (err) {
       console.error('Error deleting reward:', err);
-      toast.error('Failed to delete reward');
+      toast.error('Could not delete this listing.');
     }
   };
 
@@ -75,12 +76,15 @@ export const MyRewards = () => {
     return (
       <PageLayout title="My Rewards">
         <div className="col-span-full flex justify-center items-center min-h-[50vh]">
-          <EmptyState />
+          <EmptyState
+            title="You have not listed a reward yet"
+            description="Add a coupon or voucher you will not use so someone else can redeem it."
+          />
         </div>
         <FloatingActionButton
           onClick={() => navigate('/rewards/create')}
           Icon={FiPlusCircle}
-          label="Create Reward"
+          label="List a reward"
         />
       </PageLayout>
     );
@@ -114,7 +118,7 @@ export const MyRewards = () => {
 
                 <div className="flex items-center gap-2 text-sm">
                   <FiCalendar className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-                  <span className="text-gray-700 dark:text-gray-300">Expires: {new Date(reward.expiryDate).toLocaleDateString()}</span>
+                  <span className="text-gray-700 dark:text-gray-300">{reward.expiryDate ? `Expires ${formatExpiry(reward.expiryDate)}` : 'No expiry'}</span>
                 </div>
               </div>
             </div>
@@ -187,7 +191,7 @@ export const MyRewards = () => {
       <FloatingActionButton
         onClick={() => navigate('/rewards/create')}
         Icon={FiPlusCircle}
-        label="Create Reward"
+        label="List a reward"
       />
     </PageLayout>
   );

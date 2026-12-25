@@ -70,7 +70,7 @@ export const Profile = () => {
                 setProfile(response.data);
                 setEditedProfile(response.data);
                 setIsEditing(false);
-                toast.success('Profile updated successfully');
+                toast.success('Profile updated.');
                 await updateAuthProfile(); // sync auth state
             }
         } catch (err: any) {
@@ -271,7 +271,7 @@ export const Profile = () => {
             <FloatingActionButton
                 onClick={() => navigate('/rewards/create')}
                 Icon={FiPlusCircle}
-                label="Create Reward"
+                label="List a reward"
             />
         </div>
     );
