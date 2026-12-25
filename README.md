@@ -30,6 +30,10 @@ These Ready previews belong to this pull request. Both projects use Vercel Authe
 
 The branch hosts follow the latest Ready preview on `cursor/vercel-web-apk-df24`. The hashed hosts are the Ready deployments verified for this pull request. Production stays public at the hosts in the Live table. The live API already uses MongoDB.
 
+## Android debug APK
+
+A debug build is published as a GitHub prerelease: [debug-2026-12-25](https://github.com/rexa-org/rexa/releases/tag/debug-2026-12-25). Direct download: [rexa-debug-2026-12-25.apk](https://github.com/rexa-org/rexa/releases/download/debug-2026-12-25/rexa-debug-2026-12-25.apk). This is a debug APK, not a Play Store or release-signed build. It is 165 MB and is not committed to the repository.
+
 ## Run
 
 Copy the `.env.example` files first.
