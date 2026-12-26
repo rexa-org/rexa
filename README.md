@@ -4,31 +4,14 @@ reXa lets people list a reward they will not use, then trade it, sell it, or red
 
 ## Live
 
-These hosts belong to this repository. GitHub records production deploys as `Production – rex` for the web client and `Production – rex-api` for the API. The live client bundle calls the API below.
-
 | Service | URL |
 | --- | --- |
-| Web app | https://rexa.sreecharandesu.in |
-| Web app on Vercel | https://rex-beige.vercel.app |
-| Web app on Vercel | https://srees-rex.vercel.app |
-| API | https://rex-api-two.vercel.app |
-| API health | https://rex-api-two.vercel.app/api/health |
-| OCR | No public deployment found |
+| Web app | [https://rexa.sreecharandesu.in](https://rexa.sreecharandesu.in) |
+| Vercel aliases | [https://rex-beige.vercel.app](https://rex-beige.vercel.app), [https://srees-rex.vercel.app](https://srees-rex.vercel.app) |
+| API | [https://rex-api-two.vercel.app](https://rex-api-two.vercel.app) |
+| API health | [https://rex-api-two.vercel.app/api/health](https://rex-api-two.vercel.app/api/health) |
 
-The two Vercel web hosts redirect to https://rexa.sreecharandesu.in. The live API currently returns an empty marketplace. Screenshot import needs a separately hosted OCR service.
-
-## Pull request previews
-
-These Ready previews belong to this pull request. Both projects use Vercel Authentication on production deployment URLs and on every preview, so an unsigned visit is sent to Vercel SSO.
-
-| Service | URL |
-| --- | --- |
-| Client preview | https://rex-git-cursor-vercel-web-apk-df24-sreecharan-desus-projects.vercel.app |
-| Client deployment preview | https://rex-34ls4pqsr-sreecharan-desus-projects.vercel.app |
-| API preview | https://rex-api-git-cursor-vercel-web-f6ee96-sreecharan-desus-projects.vercel.app |
-| API deployment preview | https://rex-muwldetat-sreecharan-desus-projects.vercel.app |
-
-The branch hosts follow the latest Ready preview on `cursor/vercel-web-apk-df24`. The hashed hosts are the Ready deployments verified for this pull request. Production stays public at the hosts in the Live table. The live API already uses MongoDB.
+The Vercel web aliases redirect to the custom domain. The production API is live; the marketplace is currently unseeded, and screenshot import needs a separately hosted OCR service.
 
 ## Android debug APK
 

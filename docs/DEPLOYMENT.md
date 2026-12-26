@@ -10,22 +10,9 @@ reXa has four deployable pieces. Only the web client is a natural fit for Vercel
 | Web app on Vercel | https://rex-beige.vercel.app |
 | Web app on Vercel | https://srees-rex.vercel.app |
 | API | https://rex-api-two.vercel.app |
-| OCR | No public deployment found |
+| API health | https://rex-api-two.vercel.app/api/health |
 
-GitHub production environments for this repo are `Production – rex` (client) and `Production – rex-api` (API). The Vercel web aliases redirect to the custom domain. The live client is built with `VITE_API_URL=https://rex-api-two.vercel.app/api`. The live API already uses MongoDB.
-
-## Pull request previews
-
-Ready previews for this pull request:
-
-| Service | URL |
-| --- | --- |
-| Client preview | https://rex-git-cursor-vercel-web-apk-df24-sreecharan-desus-projects.vercel.app |
-| Client deployment preview | https://rex-34ls4pqsr-sreecharan-desus-projects.vercel.app |
-| API preview | https://rex-api-git-cursor-vercel-web-f6ee96-sreecharan-desus-projects.vercel.app |
-| API deployment preview | https://rex-muwldetat-sreecharan-desus-projects.vercel.app |
-
-Both `rex` and `rex-api` have Vercel Authentication enabled for production deployment URLs and all previews. Unsigned requests to these preview hosts redirect to Vercel SSO. Production custom domains and the production API alias stay public.
+The Vercel web aliases redirect to the custom domain. The live client is built with `VITE_API_URL=https://rex-api-two.vercel.app/api` and uses MongoDB.
 
 ## Web client on Vercel
 
@@ -60,7 +47,7 @@ These credentials are for the local demo only. They are not production secrets.
 
 ## API
 
-The Express API needs MongoDB, a JWT secret, and a long-lived Node process or a carefully configured serverless function. It runs on Vercel at `https://rex-api-two.vercel.app`. Health returns 200, and `GET /api/rewards` currently returns `[]`. Cold starts, MongoDB connections, and missing seed data still apply.
+The Express API needs MongoDB, a JWT secret, and a long-lived Node process or a carefully configured serverless function. It runs on Vercel at `https://rex-api-two.vercel.app`. Health returns 200, and `GET /api/rewards` currently returns `[]`. Cold starts, MongoDB connections, and missing seed data apply.
 
 Required API variables:
 
@@ -74,13 +61,13 @@ Required API variables:
 
 Health check: `GET /api/health`.
 
-The production database behind the current API host returned no rewards and rejected the demo accounts during the last audit. Seed with `server/src/scripts/seedData.ts` only against a database you intend to reset.
+The production database is currently unseeded. Seed with `server/src/scripts/seedData.ts` only against a database you intend to reset.
 
 Point the web client at the API with `VITE_API_URL=https://rex-api-two.vercel.app/api`.
 
 ## OCR
 
-The OCR service is a Flask app that needs Tesseract, an OpenAI-compatible key, and optionally Cloudinary. It is not a good Vercel fit because of the native Tesseract binary and the length of image plus model work. No public OCR URL was found for this repo.
+The OCR service is a Flask app that needs Tesseract, an OpenAI-compatible key, and optionally Cloudinary. It is not a good Vercel fit because of the native Tesseract binary and the length of image plus model work.
 
 Host it on Railway, Render, Fly, or a VM using `ocr/nixpacks.toml` or:
 
