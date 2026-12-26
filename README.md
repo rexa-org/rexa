@@ -26,6 +26,8 @@ npm install --prefix server && npm run dev --prefix server
 npm install --prefix client && npm run dev --prefix client
 ```
 
+The API needs MongoDB running as a replica set (Atlas works as is), because redemptions, exchanges and check-ins run in transactions. `npm test --prefix server` starts a throwaway one. `seedData.ts` deletes every collection and refuses to run against a remote database unless told to.
+
 If `VITE_API_URL` is unset in a production build, the web client runs in demo mode. Screenshot import needs the OCR service and `VITE_OCR_URL`. Deploy notes: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Technical notes: [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
 ## Layout

@@ -16,6 +16,11 @@ services:
 
   mongodb:
     image: mongo:latest
+    # Redemptions and exchanges use transactions, which need a replica set.
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongodb:27017' }] }).ok }"]
+      interval: 10s
     volumes:
       - mongodb_data:/data/db
     ports:

@@ -11,7 +11,7 @@ router.get('/test', (req, res) => {
 });
 
 // Public routes
-router.post('/register', register);
+router.post('/register', authAttemptLimiter, register);
 router.post('/login', authAttemptLimiter, login);
 router.post('/verify-otp', authAttemptLimiter, verifyOtp);
 router.post('/resend-otp', authAttemptLimiter, resendOtp);

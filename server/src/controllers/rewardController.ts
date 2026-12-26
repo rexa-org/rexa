@@ -2,7 +2,9 @@ import { Request, Response } from 'express';
 import { Reward } from '../models/reward.model';import type { AuthRequest } from '../middleware/auth';
 import mongoose from 'mongoose';
 import { User } from '../models/user.model';
-import{ Transaction } from '../models/transaction.model';
+import { Transaction } from '../models/transaction.model';
+import { HttpError } from '../utils/http';
+import { inTransaction } from '../utils/transaction';
 
 export const getAllRewards = async (req: Request, res: Response) => {
     try {
@@ -57,51 +59,20 @@ export const getAllRewards = async (req: Request, res: Response) => {
 export const getMyRewards = async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user?.userId;
-        console.log('Attempting to fetch rewards for userId:', userId);
-        
         if (!userId) {
-            console.log('No userId found in request');
             return res.status(401).json({ message: 'User not authenticated' });
         }
 
-        // Log the query we're about to make
-        console.log('Querying rewards with owner:', userId);
-
-        // Find rewards where user is the owner
         const rewards = await Reward.find({ owner: userId })
             .populate('owner', 'name email')
             .populate('category', 'name')
             .sort({ createdAt: -1 })
-            .lean(); // Add lean() for better performance
+            .lean();
 
-        console.log('Raw rewards found:', rewards);
-        console.log(`Found ${rewards.length} rewards owned by user ${userId}`);
-        
-        // Check the structure of each reward
-        rewards.forEach((reward, index) => {
-            console.log(`Reward ${index + 1}:`, {
-                id: reward._id,
-                title: reward.title,
-                owner: reward.owner
-            });
-        });
-
-        res.json({
-            data: rewards,
-            message: 'Rewards retrieved successfully'
-        });
-
-    } catch (error: any) {
+        res.json({ data: rewards, message: 'Rewards retrieved successfully' });
+    } catch (error) {
         console.error('Error fetching my rewards:', error);
-        console.error('Error details:', {
-            name: error.name,
-            message: error.message,
-            stack: error.stack
-        });
-        res.status(500).json({ 
-            message: 'Failed to fetch rewards',
-            error: error.message 
-        });
+        res.status(500).json({ message: 'Failed to fetch rewards' });
     }
 };
 
@@ -232,8 +203,8 @@ export const getRewardById = async (req: AuthRequest, res: Response) => {
     const rewardObj = reward.toObject();
     
     // Secure code field: Only return code if the user is owner or redeemer or admin!
-    const isOwner = (rewardObj.owner as any)?._id?.toString() === userId;
-    const isRedeemer = rewardObj.redeemedBy?.toString() === userId;
+    const isOwner = !!userId && (rewardObj.owner as any)?._id?.toString() === userId;
+    const isRedeemer = !!userId && rewardObj.redeemedBy?.toString() === userId;
     
     let isAdmin = false;
     if (userId) {
@@ -255,93 +226,58 @@ export const getRewardById = async (req: AuthRequest, res: Response) => {
 };
 
 export const redeemReward = async (req: AuthRequest, res: Response) => {
+    const redeemingUserId = req.user?.userId;
+    if (!redeemingUserId) {
+        return res.status(401).json({ message: 'User not authenticated' });
+    }
+
     try {
-        const rewardId = req.params.id;
-        const redeemingUserId = req.user?.userId;
+        // Balances, ownership and the ledger entry commit together or not at all.
+        const result = await inTransaction(async (session) => {
+            const now = new Date();
+            const reward = await Reward.findById(req.params.id).session(session);
+            if (!reward) throw new HttpError(404, 'Reward not found');
+            if (reward.owner.toString() === redeemingUserId) {
+                throw new HttpError(400, 'You cannot redeem your own reward');
+            }
+            if (reward.expiryDate <= now) throw new HttpError(400, 'Reward has expired');
 
-        if (!redeemingUserId) {
-            return res.status(401).json({ message: 'User not authenticated' });
-        }
-
-        const reward = await Reward.findById(rewardId);
-        if (!reward) {
-            return res.status(404).json({ message: 'Reward not found' });
-        }
-
-        if (reward.status !== 'available' || !reward.isActive) {
-            return res.status(400).json({ message: 'Reward is no longer available' });
-        }
-
-        if (reward.owner.toString() === redeemingUserId) {
-            return res.status(400).json({ message: 'You cannot redeem your own reward' });
-        }
-
-        const ownerUser = await User.findById(reward.owner);
-        if (!ownerUser) {
-            return res.status(404).json({ message: 'User not found' });
-        }
-
-        // Debit the redeemer only if they can afford it
-        const updatedRedeemingUser = await User.findOneAndUpdate(
-            { _id: redeemingUserId, points: { $gte: reward.points } },
-            { $inc: { points: -reward.points, redeemedRewards: 1 } },
-            { new: true }
-        );
-        if (!updatedRedeemingUser) {
-            const exists = await User.exists({ _id: redeemingUserId });
-            return exists
-                ? res.status(400).json({ message: 'Insufficient points' })
-                : res.status(404).json({ message: 'User not found' });
-        }
-
-        // Claim the reward only if it is still available (prevents double redemption)
-        const updatedReward = await Reward.findOneAndUpdate(
-            { _id: reward._id, status: 'available', isActive: true },
-            { status: 'redeemed', redeemedBy: updatedRedeemingUser._id, redeemedAt: new Date(), isActive: false },
-            { new: true }
-        );
-        if (!updatedReward) {
-            // Someone else got it first: refund
-            await User.findOneAndUpdate(
-                { _id: redeemingUserId },
-                { $inc: { points: reward.points, redeemedRewards: -1 } }
+            const claimed = await Reward.findOneAndUpdate(
+                { _id: reward._id, status: 'available', isActive: true, expiryDate: { $gt: now } },
+                { status: 'redeemed', redeemedBy: redeemingUserId, redeemedAt: now, isActive: false },
+                { new: true, session }
             );
-            return res.status(409).json({ message: 'Reward is no longer available' });
+            if (!claimed) throw new HttpError(409, 'Reward is no longer available');
+
+            const buyer = await User.findOneAndUpdate(
+                { _id: redeemingUserId, points: { $gte: claimed.points } },
+                { $inc: { points: -claimed.points, redeemedRewards: 1, lifetimeSpent: claimed.points } },
+                { new: true, session }
+            ).select('points redeemedRewards');
+            if (!buyer) throw new HttpError(400, 'Insufficient points');
+
+            const seller = await User.updateOne(
+                { _id: claimed.owner },
+                { $inc: { points: claimed.points, lifetimeEarned: claimed.points } },
+                { session }
+            );
+            if (seller.matchedCount !== 1) throw new HttpError(404, 'Reward owner not found');
+
+            const [transaction] = await Transaction.create(
+                [{ fromUser: buyer._id, toUser: claimed.owner, points: claimed.points, reward: claimed._id, type: 'redemption' }],
+                { session }
+            );
+
+            return { transaction, updatedRedeemingUser: buyer, updatedReward: claimed };
+        });
+
+        res.json({ message: 'Reward redeemed successfully', ...result });
+    } catch (error) {
+        if (error instanceof HttpError) {
+            return res.status(error.status).json({ message: error.message });
         }
-
-        const updatedOwnerUser = await User.findOneAndUpdate(
-            { _id: ownerUser._id },
-            { $inc: { points: reward.points } },
-            { new: true }
-        );
-
-        const redeemingUser = updatedRedeemingUser;
-
-        // Create transaction record
-        const transaction = new Transaction({
-            fromUser: redeemingUser._id,
-            toUser: ownerUser._id,
-            points: reward.points,
-            reward: reward._id,
-            type: 'redemption'
-        });
-
-        await transaction.save();
-
-        res.json({
-            message: 'Reward redeemed successfully',
-            transaction,
-            updatedRedeemingUser,
-            updatedOwnerUser,
-            updatedReward
-        });
-
-    } catch (error: any) {
         console.error('Error redeeming reward:', error);
-        res.status(500).json({ 
-            message: 'Failed to redeem reward',
-            error: error.message 
-        });
+        res.status(500).json({ message: 'Failed to redeem reward' });
     }
 };
 
@@ -357,14 +293,20 @@ export const updateReward = async (req: AuthRequest, res: Response) => {
         if (reward.owner.toString() !== req.user?.userId) {
             return res.status(403).json({ message: 'Not authorized to update this reward' });
         }
+        if (reward.status !== 'available') {
+            return res.status(409).json({ message: 'Only an available reward can be changed' });
+        }
 
         const { owner: _o, status: _s, redeemedBy: _r, redeemedAt: _ra, isActive: _ia, _id: _id, ...updateInput } = req.body;
-        const updatedReward = await Reward.findByIdAndUpdate(
-            req.params.id,
+        const updatedReward = await Reward.findOneAndUpdate(
+            { _id: reward._id, owner: req.user?.userId, status: 'available' },
             { ...updateInput },
-            { new: true }
+            { new: true, runValidators: true }
         ).populate('owner', 'name email')
          .populate('category');
+        if (!updatedReward) {
+            return res.status(409).json({ message: 'Only an available reward can be changed' });
+        }
 
         res.json(updatedReward);
     } catch (error) {
@@ -386,7 +328,14 @@ export const deleteReward = async (req: AuthRequest, res: Response) => {
             return res.status(403).json({ message: 'Not authorized to delete this reward' });
         }
 
-        await Reward.findByIdAndDelete(req.params.id);
+        const deleted = await Reward.findOneAndDelete({
+            _id: reward._id,
+            owner: req.user?.userId,
+            status: { $ne: 'pending' },
+        });
+        if (!deleted) {
+            return res.status(409).json({ message: 'This reward is part of a pending exchange' });
+        }
         res.json({ message: 'Reward deleted successfully' });
     } catch (error) {
         console.error('Error deleting reward:', error);
