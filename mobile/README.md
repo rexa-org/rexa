@@ -52,7 +52,7 @@ App icon assets live under `mobile/assets/images/` (icon, adaptive icon, splash)
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 22.13+
 - Python 3.10+
 - PostgreSQL (local or hosted)
 - Optional: Docker for the API image
