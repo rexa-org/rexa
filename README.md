@@ -1,17 +1,8 @@
 # reXa
 
+*(Built for a hackathon and not maintained well enough.)*
+
 reXa lets people list a reward they will not use, then trade it, sell it, or redeem it.
-
-## Live
-
-| Service | URL |
-| --- | --- |
-| Web app | [https://rexa.sreecharandesu.in](https://rexa.sreecharandesu.in) |
-| Vercel aliases | [https://rex-beige.vercel.app](https://rex-beige.vercel.app), [https://srees-rex.vercel.app](https://srees-rex.vercel.app) |
-| API | [https://rex-api-two.vercel.app](https://rex-api-two.vercel.app) |
-| API health | [https://rex-api-two.vercel.app/api/health](https://rex-api-two.vercel.app/api/health) |
-
-The Vercel web aliases redirect to the custom domain. The production API is live; the marketplace is currently unseeded, and screenshot import needs a separately hosted OCR service.
 
 ## Android debug APK
 

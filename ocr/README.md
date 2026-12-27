@@ -21,6 +21,6 @@ gunicorn app:app
 
 `nixpacks.toml` installs Python and Tesseract for Railway-style deploys. `GET /health` returns the service status. Tests: `python -m unittest`.
 
-No public OCR deployment was found. The live web app is https://rexa.sreecharandesu.in and the live API is https://rex-api-two.vercel.app.
+No public OCR deployment was found.
 
 History: this started as a separate experiment repo (Dark-Lord-Chamber). Only the OCR service was kept.

@@ -4,15 +4,7 @@ reXa has four deployable pieces. Only the web client is a natural fit for Vercel
 
 ## Live URLs
 
-| Service | URL |
-| --- | --- |
-| Web app | https://rexa.sreecharandesu.in |
-| Web app on Vercel | https://rex-beige.vercel.app |
-| Web app on Vercel | https://srees-rex.vercel.app |
-| API | https://rex-api-two.vercel.app |
-| API health | https://rex-api-two.vercel.app/api/health |
-
-The Vercel web aliases redirect to the custom domain. The live client is built with `VITE_API_URL=https://rex-api-two.vercel.app/api` and uses MongoDB.
+The client is built with `VITE_API_URL=<api-origin>/api` and the API uses MongoDB.
 
 ## Web client on Vercel
 
@@ -47,7 +39,7 @@ These credentials are for the local demo only. They are not production secrets.
 
 ## API
 
-The Express API needs MongoDB, a JWT secret, and a long-lived Node process or a carefully configured serverless function. It runs on Vercel at `https://rex-api-two.vercel.app`. Health returns 200, and `GET /api/rewards` currently returns `[]`. Cold starts, MongoDB connections, and missing seed data apply.
+The Express API needs MongoDB, a JWT secret, and a long-lived Node process or a carefully configured serverless function. Cold starts, MongoDB connections, and missing seed data apply.
 
 Required API variables:
 
@@ -63,7 +55,7 @@ Health check: `GET /api/health`.
 
 The production database is currently unseeded. Seed with `server/src/scripts/seedData.ts` only against a database you intend to reset.
 
-Point the web client at the API with `VITE_API_URL=https://rex-api-two.vercel.app/api`.
+Point the web client at the API with `VITE_API_URL=<api-origin>/api`.
 
 ## OCR
 
