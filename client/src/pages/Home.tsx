@@ -146,6 +146,7 @@ export const Home = () => {
 
             {/* Sort Dropdown */}
             <select
+              aria-label="Sort listings"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               className="flex-1 md:w-48 px-4 py-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 rounded-2xl font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all"
@@ -162,8 +163,8 @@ export const Home = () => {
           <div className="mt-6 pt-6 border-t border-gray-100 dark:border-gray-700 grid grid-cols-1 sm:grid-cols-3 gap-6 animate-fadeIn">
             {/* Category Filter */}
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-semibold text-gray-500 dark:text-gray-400">Category</label>
-              <select
+              <label htmlFor="filter-category" className="text-sm font-semibold text-gray-500 dark:text-gray-400">Category</label>
+              <select id="filter-category"
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-white rounded-2xl focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all"
@@ -179,8 +180,8 @@ export const Home = () => {
 
             {/* Min Points Filter */}
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-semibold text-gray-500 dark:text-gray-400">Minimum points</label>
-              <input
+              <label htmlFor="filter-min-points" className="text-sm font-semibold text-gray-500 dark:text-gray-400">Minimum points</label>
+              <input id="filter-min-points"
                 type="number"
                 placeholder="0"
                 value={minPoints}
@@ -191,8 +192,8 @@ export const Home = () => {
 
             {/* Max Points Filter */}
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-semibold text-gray-500 dark:text-gray-400">Maximum points</label>
-              <input
+              <label htmlFor="filter-max-points" className="text-sm font-semibold text-gray-500 dark:text-gray-400">Maximum points</label>
+              <input id="filter-max-points"
                 type="number"
                 placeholder="e.g. 5000"
                 value={maxPoints}
@@ -280,7 +281,7 @@ export const Home = () => {
 
                 <div className="pt-4 pr-12 sm:pr-0 border-t border-gray-100 dark:border-gray-700/50 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 text-xs">
                   <div className="flex flex-col">
-                    <span className="text-gray-400">Listed by</span>
+                    <span className="text-gray-500 dark:text-gray-400">Listed by</span>
                     <span className="font-semibold text-gray-700 dark:text-gray-300">
                       {reward.owner.name}
                     </span>
@@ -288,8 +289,8 @@ export const Home = () => {
 
                   {reward.expiryDate && (
                     <div className="flex flex-col sm:text-right">
-                      <span className="text-gray-400">Expires</span>
-                      <span className="font-medium text-red-500 dark:text-red-400">
+                      <span className="text-gray-500 dark:text-gray-400">Expires</span>
+                      <span className="font-medium text-red-600 dark:text-red-400">
                         {formatExpiry(reward.expiryDate)}
                       </span>
                     </div>

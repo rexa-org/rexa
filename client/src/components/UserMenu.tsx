@@ -10,7 +10,7 @@ export const UserMenu = () => {
         <Menu as="div" className="relative">
             <Menu.Button className="flex items-center gap-2 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
                 <span className="text-slate-700 dark:text-slate-200">{user?.name}</span>
-                <span className="text-sm text-[#0090c4] bg-[#e0f6fe] dark:bg-cyan-900/50 px-3 py-1.5 rounded-full">
+                <span className="text-sm text-[#0073a0] bg-[#e0f6fe] dark:bg-cyan-900/50 px-3 py-1.5 rounded-full">
                     {user?.points ?? 0} pts
                 </span>
             </Menu.Button>

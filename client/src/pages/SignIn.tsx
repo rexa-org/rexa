@@ -82,7 +82,7 @@ export const SignIn = () => {
                     <label className="block">
                         <span className="sr-only">Email</span>
                         <span className="relative block">
-                            <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#7aa3be]" />
+                            <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#4f7592]" />
                             <input
                                 id="email"
                                 name="email"
@@ -101,7 +101,7 @@ export const SignIn = () => {
                     <label className="block">
                         <span className="sr-only">Password</span>
                         <span className="relative block">
-                            <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#7aa3be]" />
+                            <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#4f7592]" />
                             <input
                                 id="password"
                                 name="password"
@@ -128,7 +128,7 @@ export const SignIn = () => {
                 </form>
 
                 <div className="mt-6 pt-6 border-t border-[#d6e8f5] dark:border-gray-700 space-y-3">
-                    <p className="text-center text-xs text-[#7aa3be]">
+                    <p className="text-center text-xs text-[#4f7592]">
                         {CONFIG.DEMO_MODE ? 'Demo accounts' : 'Demo accounts, if they exist on this API'}
                     </p>
                     <div className="grid grid-cols-2 gap-3">
@@ -153,11 +153,11 @@ export const SignIn = () => {
 
                 <p className="mt-6 text-center text-sm text-[#2e5a7a] dark:text-gray-400">
                     Need an account?{' '}
-                    <Link to="/register" className="font-medium text-[#0090c4] hover:underline">
+                    <Link to="/register" className="font-medium text-[#0073a0] hover:underline">
                         Create one
                     </Link>
                     {' '}or{' '}
-                    <Link to="/#waitlist" className="font-medium text-[#0090c4] hover:underline">
+                    <Link to="/#waitlist" className="font-medium text-[#0073a0] hover:underline">
                         join the waitlist
                     </Link>
                     .

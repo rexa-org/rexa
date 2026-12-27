@@ -54,7 +54,7 @@ export const Landing = () => {
           --border-strong: #b0d0e8;
           --text-primary: #00274d;
           --text-secondary: #2e5a7a;
-          --text-muted: #7aa3be;
+          --text-muted: #4f7592;
           --accent: #00b9f1;
           --accent-light: #e0f6fe;
           --accent-mid: #40ccf5;
@@ -127,7 +127,7 @@ export const Landing = () => {
         /* SECTIONS */
         .landing-section { padding:120px 48px; }
         .landing-container { max-width:1100px; margin:0 auto; text-align: left; }
-        .section-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; color:var(--accent); margin-bottom:20px; }
+        .section-label { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; color:#0073a0; margin-bottom:20px; }
         .section-headline { font-family:var(--font-display); font-size:clamp(36px,4vw,58px); line-height:1.1; letter-spacing:-1.5px; color:var(--text-primary); max-width:700px; }
         .section-sub { font-size:17px; font-weight:300; color:var(--text-secondary); max-width:500px; margin-top:20px; line-height:1.7; }
 
@@ -193,10 +193,10 @@ export const Landing = () => {
         .cta-inner { position:relative; z-index:1; }
         .cta-eyebrow { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; color:var(--accent-mid); margin-bottom:28px; }
         .cta-headline { font-family:var(--font-display); font-size:clamp(44px,6vw,82px); line-height:1.05; letter-spacing:-2px; color:var(--white); max-width:700px; margin:0 auto 20px; }
-        .cta-sub { font-size:17px; font-weight:300; color:rgba(255,255,255,0.45); margin:0 auto 52px; max-width:420px; line-height:1.65; }
+        .cta-sub { font-size:17px; font-weight:300; color:rgba(255,255,255,0.65); margin:0 auto 52px; max-width:420px; line-height:1.65; }
         .btn-light { background:var(--accent); color:var(--navy-deep); border:none; padding:14px 32px; border-radius:var(--r-full); font-family:var(--font-body); font-size:15px; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:8px; transition:transform 0.2s,opacity 0.2s; }
         .btn-light:hover { transform:translateY(-2px); opacity:0.92; }
-        .cta-note { font-size:13px; color:rgba(255,255,255,0.45); margin-top:24px; font-weight:300; }
+        .cta-note { font-size:13px; color:rgba(255,255,255,0.65); margin-top:24px; font-weight:300; }
         @media(max-width:640px){ #waitlist form { flex-direction:column; } }
 
         /* FOOTER */
@@ -486,7 +486,7 @@ export const Landing = () => {
           <div className="steps">
             {/* Step 1 */}
             <div className="step">
-              <div className="step-num">01</div>
+              <div aria-hidden="true" className="step-num">01</div>
               <div className="step-illus">
                 <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <rect width="80" height="80" rx="16" fill="#e0f6fe"/>
@@ -507,7 +507,7 @@ export const Landing = () => {
             </div>
             {/* Step 2 */}
             <div className="step">
-              <div className="step-num">02</div>
+              <div aria-hidden="true" className="step-num">02</div>
               <div className="step-illus">
                 <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <rect width="80" height="80" rx="16" fill="#e0f6fe"/>
@@ -530,7 +530,7 @@ export const Landing = () => {
             </div>
             {/* Step 3 */}
             <div className="step">
-              <div className="step-num">03</div>
+              <div aria-hidden="true" className="step-num">03</div>
               <div className="step-illus">
                 <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <rect width="80" height="80" rx="16" fill="#e0f6fe"/>
@@ -551,7 +551,7 @@ export const Landing = () => {
         <div className="landing-container">
           <div className="section-label">Marketplace</div>
           <h2 className="section-headline" style={{ color: 'var(--white)' }}>Rewards people actually want.</h2>
-          <p className="section-sub" style={{ color: 'rgba(255,255,255,0.45)' }}>Browse hundreds of live offers. Every reward was posted by someone who didn't need it — but you might.</p>
+          <p className="section-sub" style={{ color: 'rgba(255,255,255,0.65)' }}>Browse hundreds of live offers. Every reward was posted by someone who didn't need it — but you might.</p>
 
           <div className="market-layout">
             <div style={{ display: 'flex', justifyContent: 'center' }}>
