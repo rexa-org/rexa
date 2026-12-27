@@ -6,8 +6,6 @@
 
 reXa is a rewards and points platform where users earn credit, list rewards, and redeem or exchange them.
 
-**Live:** [https://rexa.sreecharandesu.in](https://rexa.sreecharandesu.in)
-
 ![reXa marketplace](client/public/reXa.webp)
 
 ## Run locally
