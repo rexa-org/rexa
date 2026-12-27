@@ -72,7 +72,7 @@ export const Register = () => {
                 {CONFIG.DEMO_MODE ? (
                     <form className="space-y-4" onSubmit={handleSubmit}>
                         <label className="relative block">
-                            <FiUser className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#7aa3be]" />
+                            <FiUser className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#4f7592]" />
                             <input
                                 id="name"
                                 name="name"
@@ -86,7 +86,7 @@ export const Register = () => {
                             />
                         </label>
                         <label className="relative block">
-                            <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#7aa3be]" />
+                            <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#4f7592]" />
                             <input
                                 id="email"
                                 name="email"
@@ -101,7 +101,7 @@ export const Register = () => {
                             />
                         </label>
                         <label className="relative block">
-                            <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#7aa3be]" />
+                            <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-[#4f7592]" />
                             <input
                                 id="password"
                                 name="password"
@@ -137,7 +137,7 @@ export const Register = () => {
 
                 <p className="mt-6 text-center text-sm text-[#2e5a7a] dark:text-gray-400">
                     Already have an account?{' '}
-                    <Link to="/signin" className="font-medium text-[#0090c4] hover:underline">
+                    <Link to="/signin" className="font-medium text-[#0073a0] hover:underline">
                         Sign in
                     </Link>
                 </p>

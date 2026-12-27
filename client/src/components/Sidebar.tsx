@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 const linkClass = ({ isActive }: { isActive: boolean }) =>
     `p-2 sm:p-3 rounded-xl transition-colors ${
         isActive
-            ? 'text-[#0090c4] bg-[#e0f6fe] dark:bg-cyan-500/10'
+            ? 'text-[#0073a0] bg-[#e0f6fe] dark:bg-cyan-500/10'
             : 'text-gray-500 hover:text-[#00274d] dark:text-gray-400'
     }`;
 

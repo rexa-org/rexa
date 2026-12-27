@@ -70,7 +70,7 @@ const Footer = () => {
 
   return (
     <footer className="bg-white dark:bg-gray-900 border-t border-[#d6e8f5] dark:border-gray-700 py-6">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-[#7aa3be]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-[#4f7592]">
         <span className="font-semibold text-[#00274d] dark:text-white">reXa</span>
         <span>© {year} reXa. All rights reserved.</span>
       </div>
