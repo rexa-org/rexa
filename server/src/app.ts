@@ -90,9 +90,20 @@ app.get('/', (req, res) => {
 });
 
 // Health check endpoint
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+    // Redemption needs multi-document transactions, which only a replica set or mongos provides
+    let transactions: boolean | null = null;
+    try {
+        const { connection } = await connectDb();
+        const hello = await connection.db!.admin().command({ hello: 1 });
+        transactions = Boolean(hello.setName) || hello.msg === 'isdbgrid';
+    } catch {
+        transactions = null;
+    }
+
     res.json({
         status: 'healthy',
+        transactions,
         timestamp: new Date().toISOString()
     });
 });

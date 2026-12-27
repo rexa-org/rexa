@@ -13,6 +13,11 @@ import { CONFIG } from '../config/config';
 
 const OCR_NOT_CONFIGURED = 'Screenshot import is not available right now.';
 
+const ocrHeaders = () => ({
+  'Content-Type': 'application/json',
+  Authorization: `Bearer ${localStorage.getItem(CONFIG.TOKEN_KEY) ?? ''}`,
+});
+
 const getOcrUrl = (): string => {
   if (!CONFIG.OCR_URL) throw new Error(OCR_NOT_CONFIGURED);
   return CONFIG.OCR_URL;
@@ -112,7 +117,7 @@ const CreateReward = () => {
             const base64 = reader.result;
             const res = await fetch(`${getOcrUrl()}/api/process-image`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: ocrHeaders(),
               body: JSON.stringify({ image_data: base64 }),
             });
             const data = await res.json();
@@ -188,6 +193,16 @@ const CreateReward = () => {
         prev.map((item, i) => i === index ? { ...item, status: 'creating' } : item)
       );
 
+      // Never publish a code or an expiry date that was not read from the screenshot or typed by the user.
+      const code = (data['cupon-code'] || data.code || '').trim();
+      if (!code || /^(no coupon code|masked)/i.test(code) || !data.expiry_date) {
+        toast.error('Add the voucher code and expiry date before publishing.');
+        setParsedResults(prev =>
+          prev.map((item, i) => i === index ? { ...item, status: 'parsed' } : item)
+        );
+        return;
+      }
+
       const categoryMatch = categories.find(cat =>
         data.category?.toLowerCase().includes(cat.name.toLowerCase())
       );
@@ -196,8 +211,8 @@ const CreateReward = () => {
         title: data.name || 'Unnamed Coupon',
         description: data.description || 'No description provided',
         points: data.points || 10,
-        code: data['cupon-code'] || data.code || 'NOCODE',
-        expiryDate: data.expiry_date ? new Date(data.expiry_date).toISOString() : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        code,
+        expiryDate: new Date(data.expiry_date).toISOString(),
         category: categoryMatch?._id || categories[0]?._id || categoriesList[1]._id,
         imageUrls: [data.image_url || data.image || 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=600&auto=format&fit=crop'],
         ocrText: data.ocr_text,
@@ -233,7 +248,7 @@ const CreateReward = () => {
           const base64 = reader.result;
           const res = await fetch(`${getOcrUrl()}/api/process-image`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: ocrHeaders(),
             body: JSON.stringify({ image_data: base64 }),
           });
           const data = await res.json();
@@ -443,7 +458,7 @@ const CreateReward = () => {
                 Drag & Drop Coupon Images
               </h3>
               <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm mb-4">
-                Or <span className="text-cyan-600 dark:text-cyan-400 font-bold underline group-hover:text-cyan-500">browse file directory</span> to upload receipts, emails, or digital coupon screenshots
+                Or <span className="text-cyan-600 dark:text-cyan-400 font-bold underline group-hover:text-cyan-500">browse file directory</span> to upload receipts, emails, or digital coupon screenshots. The text read from each screenshot is sent to an external AI provider, so remove personal details first
               </p>
               <div className="flex items-center gap-4 text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-150/40 dark:bg-slate-900/50 px-4 py-2 rounded-full border border-slate-200/20">
                 <FiImage /> PNG, JPG, WEBP formats supported
@@ -540,7 +555,7 @@ const CouponCard = ({
   const handleSaveEdit = () => {
     onEdit(index, 'name', editData.name);
     onEdit(index, 'description', editData.description);
-    onEdit(index, 'code', editData.code);
+    onEdit(index, 'cupon-code', editData.code);
     onEdit(index, 'expiry_date', editData.expiry_date);
     onEdit(index, 'points', editData.points);
     onEdit(index, 'category', editData.category);

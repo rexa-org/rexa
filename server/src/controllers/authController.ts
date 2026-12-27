@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
+import { inTransaction } from '../utils/transaction';
 import { User } from '../models/user.model';
 import { Otp } from '../models/otp.model';
 import { Transaction } from '../models/transaction.model';
@@ -308,51 +309,50 @@ export const resendOtp = async (req: Request, res: Response) => {
 };
 
 export const dailyCheckIn = async (req: AuthRequest, res: Response) => {
+    const userId = req.user?.userId;
+    if (!userId) {
+        return res.status(401).json({ message: 'User not authenticated' });
+    }
+
     try {
-        const userId = req.user?.userId;
-        if (!userId) {
-            return res.status(401).json({ message: 'User not authenticated' });
+        const now = new Date();
+        const cooldown = 24 * 60 * 60 * 1000;
+        const user = await inTransaction(async (session) => {
+            // The cooldown is part of the update filter, so parallel requests cannot claim twice.
+            const updated = await User.findOneAndUpdate(
+                {
+                    _id: userId,
+                    $or: [{ lastCheckIn: null }, { lastCheckIn: { $lte: new Date(now.getTime() - cooldown) } }],
+                },
+                { $inc: { points: 50, lifetimeEarned: 50 }, $set: { lastCheckIn: now } },
+                { new: true, session }
+            );
+            if (updated) {
+                await Transaction.create([{ toUser: updated._id, points: 50, type: 'checkin' }], { session });
+            }
+            return updated;
+        });
+
+        if (user) {
+            return res.json({
+                message: 'Successfully claimed 50 daily reX Points!',
+                points: user.points,
+                lastCheckIn: user.lastCheckIn
+            });
         }
 
-        const user = await User.findById(userId);
-        if (!user) {
+        const existing = await User.findById(userId).select('lastCheckIn');
+        if (!existing?.lastCheckIn) {
             return res.status(404).json({ message: 'User not found' });
         }
-
-        const now = new Date();
-        if (user.lastCheckIn) {
-            const timeDiff = now.getTime() - new Date(user.lastCheckIn).getTime();
-            const cooldown = 24 * 60 * 60 * 1000; // 24 hours in ms
-            if (timeDiff < cooldown) {
-                const remainingMs = cooldown - timeDiff;
-                const remainingHours = Math.floor(remainingMs / (60 * 60 * 1000));
-                const remainingMinutes = Math.floor((remainingMs % (60 * 60 * 1000)) / (60 * 1000));
-                return res.status(400).json({
-                    message: `Daily check-in already claimed. Please try again in ${remainingHours}h ${remainingMinutes}m.`
-                });
-            }
-        }
-
-        user.points = (user.points || 0) + 50;
-        user.lifetimeEarned = (user.lifetimeEarned || 0) + 50;
-        user.lastCheckIn = now;
-        await user.save();
-
-        const transaction = new Transaction({
-            toUser: user._id,
-            points: 50,
-            type: 'checkin'
+        const remainingMs = Math.max(0, cooldown - (now.getTime() - existing.lastCheckIn.getTime()));
+        const hours = Math.floor(remainingMs / (60 * 60 * 1000));
+        const minutes = Math.floor((remainingMs % (60 * 60 * 1000)) / (60 * 1000));
+        res.status(400).json({
+            message: `Daily check-in already claimed. Please try again in ${hours}h ${minutes}m.`
         });
-        await transaction.save();
-
-        res.json({
-            message: 'Successfully claimed 50 daily reX Points!',
-            points: user.points,
-            lastCheckIn: user.lastCheckIn
-        });
-
-    } catch (error: any) {
+    } catch (error) {
         console.error('Daily check-in error:', error);
-        res.status(500).json({ message: error.message || 'Server error during daily check-in' });
+        res.status(500).json({ message: 'Server error during daily check-in' });
     }
 };

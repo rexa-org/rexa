@@ -6,10 +6,22 @@ import ExchangeRequest from '../models/Request';
 import { Transaction } from '../models/transaction.model';
 import { CONFIG } from '../config/config';
 
+/** Seeding deletes every collection, so it must be asked for by name. */
+const assertDisposableDatabase = () => {
+    const uri = CONFIG.MONGODB_URI || '';
+    const local = /^mongodb:\/\/([^@/]*@)?(localhost|127\.0\.0\.1|mongodb)(:\d+)?(\/|$)/.test(uri);
+    if (process.env.NODE_ENV === 'production' || (!local && process.env.SEED_ALLOW_REMOTE !== 'delete-everything')) {
+        throw new Error(
+            'Refusing to seed: this deletes all data. Use a local database, or set SEED_ALLOW_REMOTE=delete-everything for a disposable remote one.'
+        );
+    }
+};
+
 const seedData = async () => {
     try {
+        assertDisposableDatabase();
         await mongoose.connect(CONFIG.MONGODB_URI!);
-        console.log('Connected to MongoDB Atlas');
+        console.log('Connected to MongoDB');
 
         // Clear existing collections
         console.log('Clearing old database records...');
@@ -24,7 +36,7 @@ const seedData = async () => {
 
         // 1. Create 10 Mock Users
         console.log('Creating 10 mock users...');
-        const usersData = [
+        const usersData: any[] = [
             { name: 'John Admin', email: 'admin@rexa.com', password: 'password123', points: 950, isVerified: true, role: 'admin', trustScore: 100, lifetimeEarned: 1250, lifetimeSpent: 300 },
             { name: 'Jane User', email: 'jane@rexa.com', password: 'password123', points: 520, isVerified: true, role: 'user', trustScore: 98, lifetimeEarned: 720, lifetimeSpent: 200 },
             { name: 'Bob Trader', email: 'bob@rexa.com', password: 'password123', points: 380, isVerified: true, role: 'user', trustScore: 94, lifetimeEarned: 780, lifetimeSpent: 400 },
@@ -205,7 +217,7 @@ const seedData = async () => {
         const pendingRewards = seededRewards.filter(r => r.status === 'pending');
         
         // Ensure we create active swap requests for pending items
-        const swapRequestsData = [
+        const swapRequestsData: any[] = [
             {
                 reward: pendingRewards[0]._id, // Owned by David Gamer (or another user)
                 sender: jane._id,

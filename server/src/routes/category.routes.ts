@@ -27,7 +27,7 @@ router.get('/:slug/rewards', async (req, res) => {
         const rewards = await Reward.find({ 
             category: category._id,
             isActive: true 
-        }).populate('category', 'name slug icon');
+        }).select('-code').populate('category', 'name slug icon');
 
         res.json(rewards);
     } catch (error) {

@@ -5,106 +5,75 @@ import { User } from '../models/user.model';
 import { Transaction } from '../models/transaction.model';
 import mongoose from 'mongoose';
 import { AuthRequest } from '../middleware/auth';
+import { HttpError } from '../utils/http';
+import { inTransaction } from '../utils/transaction';
+
+const sendError = (res: Response, error: unknown, fallback: string) => {
+  if (error instanceof HttpError) {
+    return res.status(error.status).json({ message: error.message });
+  }
+  console.error(fallback, error);
+  res.status(500).json({ message: fallback });
+};
 
 export const createRequest = async (req: AuthRequest, res: Response) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
+  const senderId = req.user?.userId;
+  if (!senderId) {
+    return res.status(401).json({ message: 'User not authenticated' });
+  }
+
+  const { rewardId } = req.params;
+  const { offeredRewardId, offeredPoints, message } = req.body;
+  const points = offeredPoints === undefined || offeredPoints === '' ? 0 : Number(offeredPoints);
+  if (!Number.isInteger(points) || points < 0) {
+    return res.status(400).json({ message: 'Offered points must be a whole number of 0 or more' });
+  }
 
   try {
-    const senderId = req.user?.userId;
-    if (!senderId) {
-      return res.status(401).json({ message: 'User not authenticated' });
-    }
+    const request = await inTransaction(async (session) => {
+      const now = new Date();
+      const open = { status: 'available' as const, isActive: true, expiryDate: { $gt: now } };
 
-    const { rewardId } = req.params;
-    const { offeredRewardId, offeredPoints, message } = req.body;
+      const reward = await Reward.findById(rewardId).session(session);
+      if (!reward) throw new HttpError(404, 'Reward not found');
+      if (reward.owner.toString() === senderId) throw new HttpError(400, 'Cannot request your own reward');
 
-    const reward = await Reward.findById(rewardId);
-    if (!reward) {
-      return res.status(404).json({ message: 'Reward not found' });
-    }
+      // Claiming with a conditional update stops two offers from taking the same reward.
+      const claimed = await Reward.updateOne({ _id: reward._id, ...open }, { status: 'pending' }, { session });
+      if (claimed.modifiedCount !== 1) throw new HttpError(409, 'Reward is not available for exchange');
 
-    if (reward.status !== 'available') {
-      return res.status(400).json({ message: 'Reward is not available for exchange' });
-    }
-
-    if (reward.owner.toString() === senderId) {
-      return res.status(400).json({ message: 'Cannot request your own reward' });
-    }
-
-    // If A offers one of A's rewards
-    let offeredRewardDoc = null;
-    if (offeredRewardId) {
-      offeredRewardDoc = await Reward.findById(offeredRewardId);
-      if (!offeredRewardDoc) {
-        return res.status(404).json({ message: 'Offered reward not found' });
+      if (offeredRewardId) {
+        const offered = await Reward.updateOne(
+          { _id: offeredRewardId, owner: senderId, ...open },
+          { status: 'pending' },
+          { session }
+        );
+        if (offered.modifiedCount !== 1) {
+          throw new HttpError(400, 'Offered reward is not yours or is not available');
+        }
       }
-      if (offeredRewardDoc.owner.toString() !== senderId) {
-        return res.status(400).json({ message: 'You do not own the offered reward' });
-      }
-      if (offeredRewardDoc.status !== 'available') {
-        return res.status(400).json({ message: 'Offered reward is not available for exchange' });
-      }
-    }
 
-    // If A offers points
-    const pointsToSend = Number(offeredPoints) || 0;
-    if (pointsToSend > 0) {
-      const senderUser = await User.findById(senderId);
-      if (!senderUser || senderUser.points < pointsToSend) {
-        return res.status(400).json({ message: 'Insufficient points to offer' });
+      if (points > 0) {
+        const sender = await User.exists({ _id: senderId, points: { $gte: points } }).session(session);
+        if (!sender) throw new HttpError(400, 'Insufficient points to offer');
       }
-    }
 
-    const existingRequest = await ExchangeRequest.findOne({
-      reward: rewardId,
-      sender: senderId,
-      status: 'pending'
+      const [created] = await ExchangeRequest.create(
+        [{ reward: reward._id, sender: senderId, receiver: reward.owner, offeredReward: offeredRewardId || undefined, offeredPoints: points, message }],
+        { session }
+      );
+      return created;
     });
 
-    if (existingRequest) {
-      return res.status(400).json({ message: 'A pending request already exists for this reward' });
-    }
-
-    const request = new ExchangeRequest({
-      reward: rewardId,
-      sender: senderId,
-      receiver: reward.owner,
-      offeredReward: offeredRewardId || undefined,
-      offeredPoints: pointsToSend || undefined,
-      message
-    });
-
-    await request.save({ session });
-    
-    // Set requested reward to pending (or keep as available? Usually when an offer is made, 
-    // the reward is kept available until an offer is accepted. Let's keep it available so multiple users can propose offers, 
-    // but we can set its status to pending if needed. The original code set it to 'pending'. 
-    // Let's set it to 'pending' for consistency, but a swap is more flexible if rewards remain visible).
-    // Let's mark it as 'pending' to preserve existing flow.
-    reward.status = 'pending';
-    await reward.save({ session });
-
-    if (offeredRewardDoc) {
-      offeredRewardDoc.status = 'pending';
-      await offeredRewardDoc.save({ session });
-    }
-
-    await session.commitTransaction();
-    
-    await request.populate('sender', 'name email');
-    await request.populate('reward');
+    const created = request;
+    await created.populate('sender', 'name email');
+    await created.populate('reward', '-code');
     if (offeredRewardId) {
-      await request.populate('offeredReward');
+      await created.populate('offeredReward', '-code');
     }
-    
-    res.status(201).json(request);
-  } catch (error: any) {
-    await session.abortTransaction();
-    console.error('Error creating exchange request:', error);
-    res.status(400).json({ message: error.message || 'Error creating request' });
-  } finally {
-    session.endSession();
+    res.status(201).json(created);
+  } catch (error) {
+    sendError(res, error, 'Error creating request');
   }
 };
 
@@ -116,13 +85,13 @@ export const getMyRequests = async (req: AuthRequest, res: Response) => {
     }
 
     const sentRequests = await ExchangeRequest.find({ sender: userId })
-      .populate('reward')
-      .populate('offeredReward')
+      .populate('reward', '-code')
+      .populate('offeredReward', '-code')
       .populate('receiver', 'name email trustScore role');
 
     const receivedRequests = await ExchangeRequest.find({ receiver: userId })
-      .populate('reward')
-      .populate('offeredReward')
+      .populate('reward', '-code')
+      .populate('offeredReward', '-code')
       .populate('sender', 'name email trustScore role');
 
     res.json({
@@ -146,8 +115,8 @@ export const getRequestById = async (req: AuthRequest, res: Response) => {
       _id: req.params.id,
       $or: [{ sender: userId }, { receiver: userId }]
     })
-      .populate('reward')
-      .populate('offeredReward')
+      .populate('reward', '-code')
+      .populate('offeredReward', '-code')
       .populate('sender', 'name email trustScore role')
       .populate('receiver', 'name email trustScore role');
 
@@ -163,176 +132,76 @@ export const getRequestById = async (req: AuthRequest, res: Response) => {
 };
 
 export const respondToRequest = async (req: AuthRequest, res: Response) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
+  const receiverId = req.user?.userId;
+  if (!receiverId) {
+    return res.status(401).json({ message: 'User not authenticated' });
+  }
+  const { response } = req.body;
+  if (!['accepted', 'rejected'].includes(response)) {
+    return res.status(400).json({ message: 'Invalid response' });
+  }
 
   try {
-    const receiverId = req.user?.userId;
-    if (!receiverId) {
-      return res.status(401).json({ message: 'User not authenticated' });
-    }
+    const request = await inTransaction(async (session) => {
+      // Only one response can move the request out of "pending".
+      const request = await ExchangeRequest.findOneAndUpdate(
+        { _id: req.params.id, receiver: receiverId, status: 'pending' },
+        { status: response },
+        { new: true, session }
+      );
+      if (!request) throw new HttpError(404, 'Request not found');
 
-    const request = await ExchangeRequest.findOne({
-      _id: req.params.id,
-      receiver: receiverId,
-      status: 'pending'
+      const rewardIds = [request.reward, ...(request.offeredReward ? [request.offeredReward] : [])];
+
+      if (response === 'rejected') {
+        await Reward.updateMany({ _id: { $in: rewardIds }, status: 'pending' }, { status: 'available' }, { session });
+        return request;
+      }
+
+      const now = new Date();
+      const swap = async (rewardId: mongoose.Types.ObjectId, from: mongoose.Types.ObjectId, to: mongoose.Types.ObjectId) => {
+        const reward = await Reward.findOneAndUpdate(
+          { _id: rewardId, owner: from, status: 'pending', expiryDate: { $gt: now } },
+          { owner: to, status: 'available' },
+          { new: true, session }
+        );
+        if (!reward) throw new HttpError(409, 'A reward in this exchange has expired or is no longer available');
+        return reward;
+      };
+      const reward = await swap(request.reward, request.receiver, request.sender);
+      if (request.offeredReward) await swap(request.offeredReward, request.sender, request.receiver);
+
+      const points = request.offeredPoints || 0;
+      if (points > 0) {
+        const debit = await User.updateOne(
+          { _id: request.sender, points: { $gte: points } },
+          { $inc: { points: -points, lifetimeSpent: points } },
+          { session }
+        );
+        if (debit.modifiedCount !== 1) throw new HttpError(400, 'Sender has insufficient points to complete exchange');
+        await User.updateOne(
+          { _id: request.receiver },
+          { $inc: { points, lifetimeEarned: points } },
+          { session }
+        );
+      }
+
+      // A completed swap counts as a five-star rating for both sides.
+      await User.updateMany(
+        { _id: { $in: [request.sender, request.receiver] } },
+        { $inc: { ratingsSum: 5, ratingsCount: 1 } },
+        { session }
+      );
+
+      await Transaction.create(
+        [{ fromUser: request.sender, toUser: request.receiver, points: points || reward.points, reward: reward._id, offeredReward: request.offeredReward || undefined, type: 'exchange' }],
+        { session }
+      );
+      return request;
     });
 
-    if (!request) {
-      return res.status(404).json({ message: 'Request not found' });
-    }
-
-    const { response } = req.body; // 'accepted' or 'rejected'
-    if (!['accepted', 'rejected'].includes(response)) {
-      return res.status(400).json({ message: 'Invalid response' });
-    }
-
-    const sender = await User.findById(request.sender);
-    const receiver = await User.findById(request.receiver);
-    if (!sender || !receiver) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    const reward = await Reward.findById(request.reward);
-    if (!reward) {
-      return res.status(404).json({ message: 'Requested reward not found' });
-    }
-
-    let offeredReward = null;
-    if (request.offeredReward) {
-      offeredReward = await Reward.findById(request.offeredReward);
-      if (!offeredReward) {
-        return res.status(404).json({ message: 'Offered reward not found' });
-      }
-    }
-
-    if (response === 'accepted') {
-      // 1. Swap ownership and transfer points atomically
-      // B (receiver) owns 'reward'. B's reward becomes A's (sender).
-      // A (sender) owns 'offeredReward' (if any). A's reward becomes B's (receiver).
-
-      // Update Points if any points are offered
-      const pointsToTransfer = request.offeredPoints || 0;
-      if (pointsToTransfer > 0) {
-        if (sender.points < pointsToTransfer) {
-          return res.status(400).json({ message: 'Sender has insufficient points to complete exchange' });
-        }
-        
-        // Debit sender, credit receiver
-        await User.findOneAndUpdate(
-          { _id: sender._id },
-          { 
-            $inc: { 
-              points: -pointsToTransfer,
-              lifetimeSpent: pointsToTransfer
-            } 
-          },
-          { session }
-        );
-
-        await User.findOneAndUpdate(
-          { _id: receiver._id },
-          { 
-            $inc: { 
-              points: pointsToTransfer,
-              lifetimeEarned: pointsToTransfer
-            } 
-          },
-          { session }
-        );
-      }
-
-      // Perform ownership swaps on rewards
-      // Swap requested reward: owner becomes sender (A). Status is reset to available for A to redeem/resell!
-      reward.owner = sender._id;
-      reward.status = 'available';
-      await reward.save({ session });
-
-      if (offeredReward) {
-        // Swap offered reward: owner becomes receiver (B). Status reset to available!
-        offeredReward.owner = receiver._id;
-        offeredReward.status = 'available';
-        await offeredReward.save({ session });
-      }
-
-      // Increment both users' trust ratings upon a successful exchange
-      await User.findOneAndUpdate(
-        { _id: sender._id },
-        { 
-          $inc: { 
-            ratingsSum: 5, // automatic 5-star rating for successful swap
-            ratingsCount: 1 
-          }
-        },
-        { session }
-      );
-      
-      await User.findOneAndUpdate(
-        { _id: receiver._id },
-        { 
-          $inc: { 
-            ratingsSum: 5,
-            ratingsCount: 1 
-          }
-        },
-        { session }
-      );
-
-      // Save request status
-      request.status = 'accepted';
-      await request.save({ session });
-
-      // Create detailed Transaction record
-      const transaction = new Transaction({
-        fromUser: sender._id,
-        toUser: receiver._id,
-        points: pointsToTransfer || reward.points, // Points value of swap
-        reward: reward._id,
-        offeredReward: offeredReward ? offeredReward._id : undefined,
-        type: 'exchange'
-      });
-      await transaction.save({ session });
-
-      // Cancel/reject other pending requests for BOTH of these rewards because they have been swapped/completed!
-      await ExchangeRequest.updateMany(
-        {
-          _id: { $ne: request._id },
-          status: 'pending',
-          $or: [
-            { reward: reward._id },
-            { offeredReward: reward._id },
-            ...(offeredReward ? [
-              { reward: offeredReward._id },
-              { offeredReward: offeredReward._id }
-            ] : [])
-          ]
-        },
-        { status: 'rejected' },
-        { session }
-      );
-
-    } else {
-      // If rejected
-      request.status = 'rejected';
-      await request.save({ session });
-
-      // Restore reward statuses back to 'available'
-      reward.status = 'available';
-      await reward.save({ session });
-
-      if (offeredReward) {
-        offeredReward.status = 'available';
-        await offeredReward.save({ session });
-      }
-    }
-
-    await session.commitTransaction();
     res.json(request);
-  } catch (error: any) {
-    await session.abortTransaction();
-    console.error('Error responding to exchange request:', error);
-    res.status(400).json({ message: error.message || 'Error responding to request' });
-  } finally {
-    session.endSession();
+  } catch (error) {
+    sendError(res, error, 'Error responding to request');
   }
 };
