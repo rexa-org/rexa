@@ -119,9 +119,9 @@ export const Landing = () => {
         .swap-row { display:flex; align-items:center; gap:8px; margin-top:10px; }
         .swap-item { flex:1; background:var(--surface); border-radius:var(--r-sm); padding:6px 8px; font-size:11px; font-weight:500; color:var(--text-primary); text-align:center; }
         .points-row { display:flex; align-items:center; gap:8px; margin-top:10px; }
-        .points-badge { background:var(--accent-light); color:var(--accent-dark); font-size:13px; font-weight:600; padding:4px 10px; border-radius:var(--r-full); }
+        .points-badge { background:var(--accent-light); color:#00688f; font-size:13px; font-weight:600; padding:4px 10px; border-radius:var(--r-full); }
         .market-price { display:flex; align-items:baseline; gap:4px; margin-top:8px; }
-        .market-pts { font-family:var(--font-display); font-size:20px; color:var(--accent); }
+        .market-pts { font-family:var(--font-display); font-size:20px; color:#007aa3; }
         .market-unit { font-size:11px; color:var(--text-muted); font-weight:400; }
 
         /* SECTIONS */
@@ -161,9 +161,9 @@ export const Landing = () => {
         .market-card:hover { background:rgba(0,185,241,0.1); transform:translateY(-3px); border-color:rgba(0,185,241,0.35); }
         .market-card-icon { width:40px; height:40px; border-radius:var(--r-md); display:flex; align-items:center; justify-content:center; margin-bottom:14px; }
         .market-card-brand { font-size:13px; font-weight:500; color:rgba(255,255,255,0.9); margin-bottom:3px; }
-        .market-card-name { font-size:11px; color:rgba(255,255,255,0.4); font-weight:300; margin-bottom:16px; }
+        .market-card-name { font-size:11px; color:rgba(255,255,255,0.6); font-weight:300; margin-bottom:16px; }
         .market-card-pts { font-family:var(--font-display); font-size:22px; color:var(--white); letter-spacing:-0.5px; }
-        .market-card-unit { font-size:10px; color:rgba(255,255,255,0.4); text-transform:uppercase; letter-spacing:0.05em; font-weight:500; }
+        .market-card-unit { font-size:10px; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:0.05em; font-weight:500; }
 
         /* FEATURES */
         .features-section { background:var(--off-white); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
