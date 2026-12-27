@@ -24,7 +24,7 @@ const seedData = async () => {
 
         // 1. Create 10 Mock Users
         console.log('Creating 10 mock users...');
-        const usersData = [
+        const usersData: any[] = [
             { name: 'John Admin', email: 'admin@rexa.com', password: 'password123', creditBalance: 950, isVerified: true, role: 'admin', trustScore: 100 },
             { name: 'Jane User', email: 'jane@rexa.com', password: 'password123', creditBalance: 520, isVerified: true, role: 'user', trustScore: 98 },
             { name: 'Bob Trader', email: 'bob@rexa.com', password: 'password123', creditBalance: 380, isVerified: true, role: 'user', trustScore: 94 },
@@ -205,7 +205,7 @@ const seedData = async () => {
         const pendingRewards = seededRewards.filter(r => r.status === 'pending');
         
         // Ensure we create active swap requests for pending items
-        const swapRequestsData = [
+        const swapRequestsData: any[] = [
             {
                 reward: pendingRewards[0]._id, // Owned by David Gamer (or another user)
                 sender: jane._id,
