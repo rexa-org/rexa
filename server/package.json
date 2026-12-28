@@ -32,7 +32,7 @@
     "@types/hpp": "^0.2.2",
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^20.11.0",
-    "@types/nodemailer": "^6.4.17",
+    "@types/nodemailer": "^8.0.2",
     "@types/supertest": "^7.2.1",
     "mongodb-memory-server": "^12.1.0",
     "nodemon": "^3.0.3",
