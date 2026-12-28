@@ -7,10 +7,18 @@ on:
   pull_request:
     paths: ["mobile/**", ".github/workflows/mobile.yml"]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   app:
     name: Expo app (lint + typecheck)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: mobile/mobile
@@ -28,6 +36,7 @@ jobs:
   backend:
     name: FastAPI backend (syntax)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: mobile/backend

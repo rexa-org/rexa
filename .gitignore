@@ -42,3 +42,9 @@ mobile/mobile/ios/
 .env.local
 .env.*.local
 node_modules
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
