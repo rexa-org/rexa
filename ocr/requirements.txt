@@ -5,5 +5,5 @@ openai==1.93.0
 cloudinary==1.44.1
 pillow==13.0.0
 pytesseract==0.3.13
-requests==2.33.0
+requests==2.34.2
 PyJWT==2.15.1
