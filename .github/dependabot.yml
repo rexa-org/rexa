@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+  - package-ecosystem: npm
+    directory: /server
+    schedule: { interval: monthly }
+  - package-ecosystem: npm
+    directory: /client
+    schedule: { interval: monthly }
+  - package-ecosystem: npm
+    directory: /mobile/mobile
+    schedule: { interval: monthly }
+  - package-ecosystem: pip
+    directory: /ocr
+    schedule: { interval: monthly }
+  - package-ecosystem: pip
+    directory: /mobile/backend
+    schedule: { interval: monthly }

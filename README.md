@@ -1,7 +1,5 @@
 # reXa
 
-*(Built for a hackathon and not maintained well enough.)*
-
 reXa lets people list a reward they will not use, then trade it, sell it, or redeem it.
 
 ## Android debug APK
@@ -13,8 +11,8 @@ A debug build is published as a GitHub prerelease: [debug-2026-12-25](https://gi
 Copy the `.env.example` files first.
 
 ```bash
-npm install --prefix server && npm run dev --prefix server
-npm install --prefix client && npm run dev --prefix client
+npm ci --prefix server && npm run dev --prefix server
+npm ci --prefix client && npm run dev --prefix client
 ```
 
 The API needs MongoDB running as a replica set (Atlas works as is), because redemptions, exchanges and check-ins run in transactions. `npm test --prefix server` starts a throwaway one. `seedData.ts` deletes every collection and refuses to run against a remote database unless told to.
@@ -31,6 +29,16 @@ mobile/    paused mobile app
 legacy/    first build
 docs/      notes
 ```
+
+## Test
+
+```bash
+npm test --prefix server                    # API (starts a throwaway MongoDB replica set)
+(cd ocr && python -m unittest)             # OCR service
+npm run build --prefix client              # web app typecheck + build
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full list of checks and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## License
 
